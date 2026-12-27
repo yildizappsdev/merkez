@@ -658,6 +658,63 @@ a.btn{text-decoration:none;display:inline-block}
 .ccard .epg i.on{background:#5eead4;border-color:#5eead4;color:#0b1d1a;opacity:1}.ccard .epg i.out{border-style:dashed;opacity:.45}
 .ccard .epf{font-size:11px;opacity:.65}.ccard .epf a{color:inherit}.ccard .epl{font-size:11px;padding:0;border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer}
 .imgrows{max-height:56vh;overflow:auto;margin-top:10px}.imgrow{display:flex;gap:6px;flex-wrap:wrap}.imgrow input:not([type]){flex:1;min-width:140px}.imgrow select{width:auto}
+
+/* önemli günler */
+.dyw{max-width:760px;margin:0 auto}
+.dyh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.dyh h2{margin:0}
+.dyc{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:16px;margin-top:10px;background:rgba(255,255,255,.02)}
+.dyc.soon{border-color:rgba(251,191,36,.45)}
+.dyc.today{border-color:#34d399;background:rgba(52,211,153,.08)}
+.dyi{font-size:24px}
+.dym{flex:1;min-width:0}
+.dyn{font-size:17px;font-weight:600}
+.dya{display:inline-block;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);margin-left:6px;vertical-align:2px}
+.dyd{font-size:13px;opacity:.75;margin-top:2px}
+.dyl{text-align:right;min-width:52px}
+.dyl b{display:block;font-size:24px;line-height:1}
+.dyl small{opacity:.6;font-size:11px}
+.dyb{display:flex;gap:4px}
+.dyb button{padding:4px 8px}
+.dynote:empty{display:none}
+.dyf{margin:8px 0 4px}
+.dyest{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.dyest input{width:auto}
+@media (max-width:560px){ .dyb{flex-direction:column} .dyc{padding:12px} }
+
+/* günlük tikler */
+.hbw{max-width:820px;margin:0 auto 16px;--hb-on:#b3392f;--hb-onfg:#fff;--hb-onbg:rgba(179,57,47,.14);--hb-onbd:rgba(179,57,47,.55);--hb-bar:#9c2f26;--hb-dot:#b3392f;--hb-ok:#e7e2da;--hb-warn:#e0816f}
+.hbw[hidden]{display:none}
+.jold.flat>summary{display:none}
+.hbtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.hbtop b{font-size:16px;text-transform:capitalize}
+.hbcnt{margin-left:auto}
+.hbtick{display:grid;gap:8px}
+.hbt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 14px;border-radius:14px;font-size:16px}
+.hbt .hbc{width:26px;height:26px;border-radius:8px;border:2px solid rgba(255,255,255,.25);display:grid;place-items:center;font-weight:700;flex:none}
+.hbt.on{background:var(--hb-onbg);border-color:var(--hb-onbd)}
+.hbt.on .hbc{background:var(--hb-on);border-color:var(--hb-on);color:var(--hb-onfg)}
+.hbsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.hbst{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.hbst b{display:block;font-size:18px}
+.hbst span{font-size:12px;opacity:.7}
+.hbrow{margin-top:12px}
+.hbrh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.hbrh .ok{color:var(--hb-ok)}.hbrh .warn{color:var(--hb-warn)}
+.hbbar{height:6px;border-radius:4px;background:rgba(255,255,255,.07);margin:6px 0 5px;overflow:hidden}
+.hbbar i{display:block;height:100%;background:var(--hb-bar);border-radius:4px}
+.hbdots{display:flex;gap:3px;flex-wrap:nowrap}
+.hbdots i{flex:1;max-width:16px;height:12px;border-radius:3px;background:rgba(255,255,255,.07);cursor:pointer}
+.hbdots i.on{background:var(--hb-dot)}
+.hbdots i.cur{outline:1.5px solid #fff;outline-offset:1px}
+.hbdots i.fut{opacity:.35;cursor:default}
+.hbfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:13px}
+.hbempty{padding:12px 4px}
+.hbe{display:flex;gap:6px;margin-top:6px}
+.hbe input{min-width:0}
+.jold{max-width:1100px;margin:0 auto}
+.jold>summary{cursor:pointer;padding:10px 4px;opacity:.75}
+@media (max-width:560px){ .hbsum{grid-template-columns:1fr 1fr} .hbsum .hbst:last-child{grid-column:1/-1} .hbdots{gap:2px} .hbe{flex-wrap:wrap} }
 /* === bulut sürümü: bulut durumu + telefon görünümü === */
 .cloudst{font-size:11.5px;color:var(--dim);white-space:nowrap;margin-left:12px}.cloudst.bad{color:#fca5a5}
 #cloudBanner{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -736,6 +793,7 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
     <button data-v="finance">Finans</button>
     <button data-v="invest">Yatırım</button>
     <button data-v="decisions">Kararlar</button>
+    <button data-v="days">Önemli günler</button>
     <button data-v="library">Kütüphane</button>
     <button data-v="shop">Alışveriş</button>
     <button data-v="growth">Gelişim</button>
@@ -825,6 +883,8 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
 </section>
 
 <section class="view" id="journal">
+  <div class="panel hbw" id="hbPanel"><h2>Günlük tikler</h2><div id="hbBox"></div></div>
+  <details class="jold" id="jOld"><summary>Ayrıntılı günlük (dakika, uyku, enerji, not) · isteğe bağlı</summary>
   <div class="grid2">
     <div class="panel">
       <h2><span>Günlük · <span id="jDateLabel"></span></span><input type="date" id="jDate" style="width:auto;padding:4px 8px;font-size:12px"></h2>
@@ -872,6 +932,7 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
     </div>
   </div>
   <div class="panel" id="weeklyPanel" style="margin-top:20px"></div>
+</details>
 </section>
 
 <section class="view" id="library">
@@ -1037,6 +1098,15 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
  </div>
 </section>
 
+<section class="view" id="days">
+  <div class="panel dyw">
+    <div class="dyh"><h2>Önemli günler</h2><div class="row"><button type="button" id="dyCal">📅 Takvime ekle</button><button type="button" class="primary" id="dyAdd">+ Tarih</button></div></div>
+    <div id="dyForm"></div>
+    <p class="muted dynote" id="dyNote"></p>
+    <div id="dyList"></div>
+    <p class="muted" style="margin-top:12px">📅 Takvime ekle: Mac'te eklemen yeter, iCloud takvimi açıksa iPhone'una da geçer. Daha önce eklenenler tekrar konmaz.</p>
+  </div>
+</section>
 <section class="view" id="decisions">
   <div class="panel" id="meetPanel" style="margin-bottom:16px"></div>
   <div class="grid2">
@@ -5410,7 +5480,7 @@ function load(){
   try{ const d = JSON.parse(LS.getItem(KEY)); if(d && d.jobs) return d; }catch(e){}
   return JSON.parse(JSON.stringify(SAMPLE));
 }
-function migrate(d){ (d.goals || []).forEach(g => { if(!g.year) g.year = +String(new Date().getFullYear()) + (+g.horizon || 1); }); d.finRules = d.finRules || {}; d.bizTx = d.bizTx || []; d.subs = d.subs || []; d.cards = d.cards || []; d.debts = d.debts || [];
+function migrate(d){ d.habits = Array.isArray(d.habits) ? d.habits : []; d.hlog = Array.isArray(d.hlog) ? d.hlog : []; d.days = Array.isArray(d.days) ? d.days : []; (d.goals || []).forEach(g => { if(!g.year) g.year = +String(new Date().getFullYear()) + (+g.horizon || 1); }); d.finRules = d.finRules || {}; d.bizTx = d.bizTx || []; d.subs = d.subs || []; d.cards = d.cards || []; d.debts = d.debts || [];
   if(!d.biz) d.biz = [ { id:"erkek-benligi", name:"Erkek Benliği", type:"hizmet", company:"yok", taxPct:null, channel:"Instagram" },
     { id:"indirim-geliri", name:"İndirim Geliri", type:"affiliate", agencyPct:7.5, taxPct:15, platforms:["Trendyol","Hepsiburada","N11"], channel:"Instagram" } ]; d.books = d.books || []; d.media = d.media || []; d.journal = d.journal || []; d.decisions = d.decisions || []; d.income = d.income || {}; d.expenses = d.expenses || [];
   (d.jobs||[]).forEach(j => { if(j.start && j.start.length === 7) j.start += "-01"; });
@@ -5734,6 +5804,8 @@ function lifeSummary(){
     `Borçlar: ${db.debts.map(d => { const st = debtStats(d); return `${d.name} kalan ${Math.round(st.rem)}${st.next ? ", sıradaki " + st.next.date + " " + st.next.amount : ""}`; }).join("; ") || "yok"}`,
     `Abonelikler: ${db.subs.filter(x => x.active !== false).map(x => x.name + " " + x.amount + " (ayın " + x.day + "'i)").join("; ") || "yok"}`,
     `Yatırım: ${IV().hold.map(h => h.name + " " + h.qty + " adet").join("; ") || "yok"}; aylık plan ${(IV().plan || {}).monthly ?? "-"}`,
+    `Günlük tikler (${today().slice(0, 7)}): ${hbMonth(today().slice(0, 7)).map(x => `${x.h.name} ${x.n}/${x.goal}${hbDone(x.h.id, today()) ? " (bugün ✓)" : ""}`).join("; ") || "madde yok"}`,
+    `Yaklaşan önemli günler: ${dySorted().slice(0, 4).map(({ x, I }) => `${x.name} ${I.nx} (${I.left} gün${dyAgeTxt(x, I) ? ", " + dyAgeTxt(x, I) : ""})`).join("; ") || "yok"}`,
     `Açık yapılacaklar: ${db.tasks.filter(t => !t.done).map(t => t.text + (t.due ? " (" + t.due + ")" : "")).join("; ") || "yok"}`,
     `İstek listesi: ${db.wish.filter(w => !w.bought).map(w => w.name + (w.price ? " " + w.price : "")).join("; ") || "yok"}`].join("\n");
   return `Profil:\n${profileSummary()}\n\nKütüphane: ${lib}\n\nFinans (son 6 dönem): ${fin}\n\nFinans ayrıntı:\n${finX}\n\nSon kararlar:\n${decs}\n\nHedefler:\n${goals}\n\nKariyer geçmişi:\n${jobs}\n\nGelişim listesi:\n${sugs}\n\nRol modeller:\n${models}\n\nSon 7 günün günlüğü:\n${weekText()}`;
@@ -5784,6 +5856,8 @@ const ACOLL = {
   borc:      { src:() => db.debts, list:() => db.debts, ad:d => `${d.name} (${d.kind || "borç"}) · kalan ${tl(debtStats(d).rem)} · ${(d.items || []).length} taksit`, alanlar:{ ad:["name","s"], tur:["kind","s"], odeme:["card","pay"] } },
   borc_taksit: { list:() => db.debts.flatMap(d => d.items || []), ad:it => { const d = db.debts.find(d => (d.items || []).includes(it)); return `${d ? d.name : "Borç"} ${it.label || ""} · ${dShort(it.date)} · ${tl(+it.amount)}${itemPaid(it) ? " [ödendi]" : ""}`; }, alanlar:{ tarih:["date","d"], tutar:["amount","+"], aciklama:["label","s"] } },
   kart:      { src:() => db.cards, list:() => db.cards, ad:c => `${c.name} (${c.type === "banka" ? "banka" : "kredi kartı"})${c.cut ? " · kesim " + c.cut : ""}${c.due ? " · son ödeme " + c.due : ""}${c.limit ? " · limit " + tl(c.limit) : ""}${c.balance != null ? " · bakiye " + tl(c.balance) : ""}`, alanlar:{ ad:["name","s"], kesim:["cut","day"], son_odeme:["due","day"], limit:["limit","+"], bakiye:["balance","n"] } },
+  aliskanlik:{ src:() => db.habits, list:() => hbList(), ad:h => { const m = hbMonth(today().slice(0, 7)).find(x => x.h === h); return `${hbName(h)} · ayda ${h.goal || 20} gün${m ? ` · bu ay ${m.n}/${m.goal}` : ""}${hbDone(h.id, today()) ? " · bugün ✓" : ""}`; }, alanlar:{ ad:["name","s"], hedef:["goal","day"], ikon:["ic","s"], kisa_ad:["short","s"] } },
+  gun:       { src:() => db.days, list:() => db.days || [], ad:x => { const I = dyInfo(x), a = dyAgeTxt(x, I); return `${x.name} · ${(DY_KIND[x.kind] || DY_KIND.gun)[1]} · ${dyDate(I.nx)} · ${I.left} gün kaldı${a ? " · " + a : ""}${x.year ? " · yıl " + x.year + (x.yEst ? " (tahmini)" : "") : ""}`; }, alanlar:{ ad:["name","s"], tarih:["md","md"], yil:["year","byil"], tahmini:["yEst","b"], tur:["kind","dkind"] } },
   is:        { src:() => db.jobs, list:() => db.jobs, ad:j => `${j.company} · ${j.title} · ${j.start} – ${j.end || "devam ediyor"} · net maaş ${tl(j.salary || 0)}`, alanlar:{ sirket:["company","s"], unvan:["title","s"], baslangic:["start","d"], bitis:["end","d0"], maas:["salary","+"], neden:["reason","s"] } },
   haftalik:  { src:() => db.weekly, list:() => db.weekly, ad:w => `${w.week} haftası · enerji ${w.energy ?? "-"} · keyif ${w.mood ?? "-"}${w.win ? " · " + w.win : ""}`, alanlar:{ enerji:["energy","r15"], keyif:["mood","r15"], kazanim:["win","s"], zorluk:["hard","s"] } },
   rol_model: { src:() => db.models, list:() => db.models, ad:m => `${m.name}: ${m.lesson || ""}`, alanlar:{ ad:["name","s"], ders:["lesson","s"] } },
@@ -5802,6 +5876,7 @@ function actField(kind, v, tur){ // sohbetten gelen değeri kontrol eder; geçer
     case "res": return ["iyi","orta","kotu"].includes(v) ? v : (Object.entries(RES).find(([k,l]) => String(l).toLocaleLowerCase("tr-TR").includes(String(v).toLocaleLowerCase("tr-TR"))) || [])[0];
     case "prio": return [1,2,3].includes(+v) ? +v : undefined; case "url": return /^https?:\/\//.test(v || "") ? v : undefined;
     case "r15": return +v >= 1 && +v <= 5 ? Math.round(+v) : undefined; case "day": return +v >= 1 && +v <= 31 ? Math.round(+v) : undefined; case "r5": { const r = +String(v).replace(",", ".").replace(/\s*\/\s*10$/, ""); return r >= 0 && r <= 10 ? Math.round(r * 2) / 2 : undefined; }
+    case "md": return dyMd(v) || undefined; case "byil": return v === "" || v == null ? null : +v >= 1900 && +v <= +yearNow() ? Math.round(+v) : undefined; case "dkind": return DY_KIND[v] ? v : undefined;
     case "st": return (LIBST[tur] || []).includes(v) ? v : undefined; }
 }
 function recIndex(){ // Claude'un düzenle / sil için gördüğü kayıtlar (kimlikleriyle)
@@ -5809,6 +5884,8 @@ function recIndex(){ // Claude'un düzenle / sil için gördüğü kayıtlar (ki
   const add = (tur, items, max) => { const C = ACOLL[tur]; items.slice(0, max).forEach(x => L.push(`${tur}#${x.id}: ${C.ad(x)}`)); };
   add("gider", db.expenses.filter(e => [p, pp].includes(perOf(e.date))).sort((a,b) => b.date.localeCompare(a.date)), 70);
   Object.entries(db.income).filter(([ym]) => ym >= pp).forEach(([ym, r]) => { L.push(`gelir ${ym} dönemi: maaş ${r.base ?? "-"}, prim ${r.prim ?? "-"}`); (r.extras || []).forEach(x => L.push(`ek_gelir#${x.id} (${ym}): ${ACOLL.ek_gelir.ad(x)}`)); });
+  add("gun", db.days || [], 60);
+  add("aliskanlik", hbList(), 20);
   add("yapilacak", [...db.tasks.filter(t => !t.done), ...db.tasks.filter(t => t.done).slice(-8)], 50);
   add("hedef", db.goals, 30); add("karar", db.decisions, 15); add("istek", db.wish.filter(w => !w.bought).concat(db.wish.filter(w => w.bought).slice(-5)), 50);
   add("abonelik", db.subs, 30); add("kitap", db.books.filter(b => b.status !== "okundu").concat(db.books.filter(b => b.status === "okundu").slice(-8)), 40);
@@ -5846,6 +5923,8 @@ EKLEME nesneleri (verilmeyen alanı yazma):
 {"t":"is","sirket":"…","unvan":"…","baslangic":"YYYY-AA-GG","bitis":"YYYY-AA-GG ya da boş","maas":net taban maaş,"neden":"ayrılma nedeni"}
 {"t":"haftalik","enerji":1-5,"keyif":1-5,"kazanim":"haftanın kazancı","zorluk":"zorlandığı şey"}  (bu haftanın kaydı varsa günceller)
 {"t":"profil","degerler":["…"],"guclu":["…"],"gelistir":["…"],"not":"…","mod":"ekle|degistir"}  {"t":"rol_model","ad":"…","ders":"…"}  {"t":"oneri","metin":"gelişim listesine eylem"}
+{"t":"aliskanlik","ad":"günlük maddesinin adı","tarih":"YYYY-AA-GG","durum":true (yaptı) | false (yapmadı / tiki kaldır)}  ("yatağı topladım", "dün kitap okudum" gibi; "… yok" maddelerinde "yapmadım/yemedim" = true)  {"t":"aliskanlik_ekle","ad":"…","hedef":ayda kaç gün,"ikon":"emoji"}
+{"t":"gun","ad":"Ayşe","tarih":"AA-GG","tur":"dogum|yildonumu|gun","yil":doğum yılı (biliyorsa),"yas":şu anki yaşı (yıl bilinmiyor ama yaş söylendiyse),"tahmini":true (yıl kesin değilse)}  (doğum günü / yıl dönümü / önemli gün; aynı kişi ve tarih varsa tekrar ekleme)
 {"t":"birikim","toplam":sayı,"acil_ay":sayı,"hedef_ad":"…","hedef":sayı}  {"t":"okuma_hedefi","adet":sayı}
 {"t":"bolum","ad":"dizi adı","sezon":2,"bolum":3,"kadar":true,"sezon_bitti":false,"izlemedim":false}  (dizide izlenen bölümü işaretler; kadar=true → 1'den o bölüme kadar hepsi; sezon_bitti=true → sezonun tüm bölümleri; izlemedim=true → tiki kaldırır)  {"t":"ekstre_geri_al"}  (son eklenen ekstrenin tüm kayıtlarını siler).  {"t":"ekstre_kural","is_yeri":"…","kural":"dondurme|arkadas|normal","tutar":sayı}  (sonraki ekstrelerde bu satırı gider sayma: dondurme = kart döndürme, iş yerinin hepsi; arkadas = arkadaşı ödüyor, yalnız o tutar, tutar şart; normal = kuralı kaldır). EKSTRE: Kullanıcı ekstreyi bu sohbete 📎 ile ya da sürükleyerek ekler, MERKEZ kendisi okur (tanımadığı biçimi Claude okur) ve önizleme gösterir. Ekstreyi sana yapıştırmasını ya da başka yere göndermesini İSTEME.
 DEĞİŞTİRME nesneleri:
@@ -5989,6 +6068,22 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
     else if(t === "ekstre_geri_al"){ const m = db.chat.slice().reverse().find(x => x.stmt && !x.undone) || (db.chatHist || []).map(h => (h.msgs || []).slice().reverse().find(x => x && x.stmt && !x.undone)).find(Boolean);
       if(m){ undoActs(m.undo || []); m.undone = true; lines.push("Son ekstre geri alındı: " + (m.saved[0] || "")); } else skip.push("Geri alınacak ekstre bulamadım"); }
     else if(t === "okuma_hedefi" && num(a.adet) && +a.adet <= 365){ undo.push({ k:"snap", key:"readingGoal", prev:clone(db.readingGoal || null) }); db.readingGoal = { year:yearNow(), count:Math.round(+a.adet) }; if(typeof L === "object") L.pendingRebuild = true; lines.push(`Okuma hedefi: ${yearNow()} için ${Math.round(+a.adet)} kitap`); }
+    else if(t === "aliskanlik" && clip(a.ad, 60)){ const q = normT(a.ad), H = hbList(), h = H.find(x => normT(x.name) === q) || H.find(x => normT(x.name).includes(q) || q.includes(normT(x.name)));
+      const d = isD(a.tarih) && a.tarih <= today() ? a.tarih : today(), on = a.durum !== false && a.durum !== "false";
+      if(!h){ skip.push(`"${clip(a.ad, 40)}" günlük maddelerinde yok`); return; }
+      const prev = clone(hbRec(d)); if(!hbSet(h.id, d, on)){ lines.push(`${hbName(h)}: ${hbDayLabel(d).toLocaleLowerCase("tr-TR")} zaten ${on ? "tikli" : "tiksiz"}`); return; }
+      undo.push({ k:"hlog", date:d, prev }); lines.push(`${hbName(h)} · ${hbDayLabel(d)} ${on ? "✓" : "tik kaldırıldı"}`); }
+    else if(t === "aliskanlik_ekle" && clip(a.ad, 40)){ const name = clip(String(a.ad).trim(), 40); db.habits = db.habits || [];
+      if(hbList().some(h => normT(h.name) === normT(name))){ skip.push(`${name} zaten günlükte`); return; }
+      const g = Math.round(+a.hedef); const x = { id:String(id), name, ic:clip(a.ikon || "", 4), goal:g >= 1 && g <= 31 ? g : 20, short:"" }; db.habits.push(x); hbCodes();
+      undo.push({ k:"del2", tur:"aliskanlik", id:x.id }); lines.push(`Günlüğe madde eklendi · ${hbName(x)} (ayda ${x.goal} gün)`); }
+    else if(t === "gun" && clip(a.ad, 60)){ const md = dyMd(a.tarih), name = clip(String(a.ad).trim(), 60), kind = DY_KIND[a.tur] ? a.tur : "dogum";
+      let yr = a.yil != null && a.yil !== "" ? Math.round(+a.yil) : null, est = !!a.tahmini;
+      if(!yr && num(a.yas) && +a.yas < 130 && md){ const nx = dyNext({ md }); yr = +nx.slice(0, 4) - Math.round(+a.yas) - (a.yas_girecek ? 0 : 1); est = true; }
+      if(!md){ skip.push(`${name}: tarih anlaşılmadı`); return; } if(yr && !(yr >= 1900 && yr <= +yearNow())){ skip.push(`${name}: yıl geçersiz`); return; }
+      db.days = db.days || []; const dup = db.days.find(y => normT(y.name) === normT(name) && y.md === md);
+      if(dup){ if(yr && dup.year !== yr){ undo.push({ k:"restore", tur:"gun", id:dup.id, prev:clone(dup) }); dup.year = yr; dup.yEst = est; lines.push(`Önemli gün güncellendi · ${ACOLL.gun.ad(dup)}`); } else skip.push(`${dup.name} için bu tarih zaten var`); return; }
+      const x = { id:String(id), name, md, year:yr || null, yEst:!!(yr && est), kind }; db.days.push(x); undo.push({ k:"del2", tur:"gun", id:x.id }); lines.push(`Önemli gün · ${ACOLL.gun.ad(x)}`); }
     else if(t === "duzenle" || t === "tamamla"){ const tur = t === "tamamla" ? "yapilacak" : a.tur, C = ACOLL[tur], x = findRec(tur, a.id);
       if(!x){ skip.push(`${tur || "kayıt"} #${a.id}: bulunamadı`); return; }
       const ch = t === "tamamla" ? { bitti:true } : (a.alanlar && typeof a.alanlar === "object" ? a.alanlar : {}), prev = clone(x), done = [];
@@ -6035,6 +6130,7 @@ function undoActs(ops){ ops.slice().reverse().forEach(o => {
   else if(o.k === "restore"){ const x = findRec(o.tur, o.id); if(x){ Object.keys(x).forEach(k => delete x[k]); Object.assign(x, JSON.parse(JSON.stringify(o.prev))); }
     if(o.tur === "ek_gelir") Object.values(db.income).forEach(r => { if(r.extras) r.extra = r.extras.reduce((s,y) => s + y.amount, 0) || null; }); }
   else if(o.k === "sub"){ db.subs = db.subs.filter(s => s.id !== o.id); db.expenses = db.expenses.filter(e => o.before.includes(e.id) || e.subOf !== o.id); }
+  else if(o.k === "hlog"){ db.hlog = (db.hlog || []).filter(x => x.id !== o.date); if(o.prev){ db.hlog.push(o.prev); db.hlog.sort((a,b) => a.id.localeCompare(b.id)); } }
   else if(o.k === "journal"){ db.journal = db.journal.filter(x => x.date !== o.date); if(o.prev){ db.journal.push(o.prev); db.journal.sort((x,y) => x.date.localeCompare(y.date)); } } });
   if(typeof L === "object") L.pendingRebuild = true; }
 function takeActs(out){ const m = out.match(/<<\s*MERKEZ\s*>>([\s\S]*?)(?:<<\s*\/\s*MERKEZ\s*>>|$)/); if(!m) return { out, acts:null };
@@ -8125,12 +8221,161 @@ function seedP1(){}
 
 document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#imp").dataset.win === "fin") closeFinWin(); });
 
+/* ===================== ALIŞKANLIKLAR (Günlük) ===================== */
+const HB_ON = true;   // Günlük tikleri: Kullanıcı renkleri onaylayınca true
+let hbDay = null;   // görüntülenen gün; null = bugün
+const hbList = () => (db.habits || []).filter(h => !h.off);
+const hbAddDays = (s, n) => { const d = new Date(Date.UTC(+s.slice(0,4), +s.slice(5,7) - 1, +s.slice(8,10) + n)); return d.toISOString().slice(0, 10); };
+const hbDim = ym => new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 0)).getUTCDate();
+function hbRec(date){ return (db.hlog || []).find(r => r.id === date) || null; }
+function hbDone(hid, date){ const r = hbRec(date); return !!(r && (r.done || []).includes(String(hid))); }
+function hbSet(hid, date, val){ db.hlog = db.hlog || []; hid = String(hid); let r = hbRec(date); const on = r ? r.done.includes(hid) : false; if(val === undefined) val = !on; if(val === on) return false;
+  if(!r){ r = { id:date, date, done:[] }; db.hlog.push(r); db.hlog.sort((a,b) => a.id.localeCompare(b.id)); }
+  r.done = val ? r.done.concat(hid) : r.done.filter(x => x !== hid); if(!r.done.length) db.hlog = db.hlog.filter(x => x !== r); return true; }
+function hbMonth(ym){ const dim = hbDim(ym), t = today(), cur = t.slice(0, 7) === ym, past = ym < t.slice(0, 7), el = cur ? +t.slice(8, 10) : past ? dim : 0;
+  return hbList().map(h => { const goal = Math.max(1, Math.round(+h.goal || 20)), n = (db.hlog || []).filter(r => r.id.slice(0, 7) === ym && r.done.includes(String(h.id))).length;
+    const exp = goal * el / dim; return { h, n, goal, left:Math.max(0, goal - n), pct:Math.round(n / goal * 100), exp, ahead:Math.round((n - exp) * 10) / 10 }; }); }
+function hbWeek(ws){ const H = hbList(), days = Array.from({ length:7 }, (_, i) => hbAddDays(ws, i)), t = today(), el = days.filter(d => d <= t).length;
+  const n = days.reduce((s, d) => s + H.filter(h => hbDone(h.id, d)).length, 0); return { n, max:H.length * 7, el, pct:H.length ? Math.round(n / (H.length * 7) * 100) : 0 }; }
+function hbStreak(hid){ let d = today(), k = 0; if(!hbDone(hid, d)) d = hbAddDays(d, -1); while(hbDone(hid, d) && k < 3650){ k++; d = hbAddDays(d, -1); } return k; }
+const hbName = h => `${h.ic ? h.ic + " " : ""}${h.name}`;
+function hbDayLabel(d){ const t = today(); return d === t ? "Bugün" : d === hbAddDays(t, -1) ? "Dün" : new Date(d + "T12:00:00").toLocaleDateString("tr-TR", { weekday:"long", day:"numeric", month:"long" }); }
+function renderHabits(){ const el = $("#hbBox"); if(!el) return; $("#hbPanel").hidden = !HB_ON; const jo = $("#jOld"); if(!HB_ON){ jo.open = true; jo.classList.add("flat"); } else jo.classList.remove("flat"); if(!HB_ON) return; const H = hbList(), d = hbDay || today(), ym = d.slice(0, 7), t = today();
+  if(!H.length){ el.innerHTML = `<div class="hbempty"><b>Her gün tikleyeceğin maddeleri ekle.</b><br><span class="muted">Örnek: "Yatak toplama", "Kitap okuma". Aylık hedefi de yazarsın (ör. 20 gün).</span><br><button type="button" class="primary" id="hbEdit2" style="margin-top:10px">+ Madde ekle</button></div>`; $("#hbEdit2").onclick = hbEditOpen; return; }
+  const M = hbMonth(ym), dim = hbDim(ym), W = hbWeek(weekStart(t)), doneToday = H.filter(h => hbDone(h.id, d)).length;
+  const best = M.slice().sort((a,b) => b.pct - a.pct), mon = new Date(ym + "-15T12:00:00").toLocaleDateString("tr-TR", { month:"long" });
+  el.innerHTML = `<div class="hbtop"><button type="button" class="small" id="hbPrev" title="Önceki gün">‹</button><b>${hbDayLabel(d)}</b><button type="button" class="small" id="hbNext" title="Sonraki gün"${d >= t ? " disabled" : ""}>›</button><span class="muted hbcnt">${doneToday}/${H.length}</span></div>
+    <div class="hbtick">${H.map(h => { const on = hbDone(h.id, d); return `<button type="button" class="hbt${on ? " on" : ""}" data-hb="${esc(String(h.id))}"><span class="hbc">${on ? "✓" : ""}</span><span class="hbn">${esc(hbName(h))}</span></button>`; }).join("")}</div>
+    <div class="hbsum"><div class="hbst"><b>${W.n}/${W.max}</b><span>Bu hafta · %${W.pct}</span></div><div class="hbst"><b>%${M.length ? Math.round(M.reduce((s,x) => s + Math.min(x.n, x.goal), 0) / M.reduce((s,x) => s + x.goal, 0) * 100) : 0}</b><span>${mon} hedefi</span></div>
+      <div class="hbst"><b>${esc(best[0].h.ic || "")} %${best[0].pct}</b><span>En düzenli: ${esc(best[0].h.name)}</span></div></div>
+    <div class="hbmon">${M.map(x => `<div class="hbrow"><div class="hbrh"><span>${esc(hbName(x.h))}</span><span class="muted">${x.n}/${x.goal} · %${x.pct}${x.left ? ` · ${x.left} kaldı` : " · hedef tamam ✓"}${ym === t.slice(0,7) && x.left ? (x.ahead >= 0 ? ` · <span class="ok">plana göre önde</span>` : ` · <span class="warn">${Math.ceil(-x.ahead)} gün geride</span>`) : ""}${hbStreak(x.h.id) > 1 ? ` · 🔥 ${hbStreak(x.h.id)} gün` : ""}</span></div>
+        <div class="hbbar"><i style="width:${Math.min(100, x.pct)}%"></i></div>
+        <div class="hbdots">${Array.from({ length:dim }, (_, i) => { const dd = ym + "-" + String(i + 1).padStart(2, "0"); return `<i class="${hbDone(x.h.id, dd) ? "on" : ""}${dd === d ? " cur" : ""}${dd > t ? " fut" : ""}" data-hbd="${dd}" data-hbh="${esc(String(x.h.id))}" title="${i + 1} ${mon}"></i>`; }).join("")}</div></div>`).join("")}</div>
+    <div class="hbfoot"><button type="button" class="small" id="hbEdit">✎ Maddeler</button><span class="muted">Ana sayfada da yazabilirsin: "yatağı topladım", "dün kitap okudum".</span></div>`;
+  el.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { hbSet(b.dataset.hb, d); save(); renderHabits(); renderToday(); });
+  el.querySelectorAll("[data-hbd]").forEach(b => b.onclick = () => { if(b.dataset.hbd > t) return; hbSet(b.dataset.hbh, b.dataset.hbd); save(); renderHabits(); renderToday(); });
+  $("#hbPrev").onclick = () => { hbDay = hbAddDays(d, -1); renderHabits(); };
+  $("#hbNext").onclick = () => { const n = hbAddDays(d, 1); hbDay = n >= t ? null : n; renderHabits(); };
+  $("#hbEdit").onclick = hbEditOpen; }
+function hbEditOpen(){ const H = (db.habits || []).filter(h => !h.off);
+  const row = h => `<div class="hbe" data-id="${esc(String(h.id || ""))}"><input name="ic" value="${esc(h.ic || "")}" placeholder="🙂" maxlength="4" style="width:52px;text-align:center"><input name="name" value="${esc(h.name || "")}" placeholder="Madde (ör. Kitap okuma)" maxlength="40"><input name="goal" type="number" min="1" max="31" value="${h.goal || 20}" title="Ayda kaç gün" style="width:64px"><input name="short" value="${esc(h.short || "")}" placeholder="Widget adı" maxlength="16" title="Telefon widget'ında görünen kısa ad (boşsa emoji)" style="width:110px"><button type="button" class="small" data-hbx title="Sil">✕</button></div>`;
+  popOpen(`<h3 style="margin-top:0">✎ Günlük maddeleri</h3><p class="muted" style="margin-top:-6px">Simge · ad · ayda kaç gün · widget'ta görünecek kısa ad (boş bırakırsan widget'ta yalnız simge görünür).</p>
+    <div id="hbEl">${(H.length ? H : [{}]).map(row).join("")}</div><div class="row" style="margin-top:10px"><button type="button" id="hbAddRow">+ Madde</button><span style="flex:1"></span><button type="button" id="hbCancel">Vazgeç</button><button type="button" class="primary" id="hbSave">Kaydet</button></div><p class="muted" id="hbMsg"></p>`);
+  const bindX = () => document.querySelectorAll("#hbEl [data-hbx]").forEach(b => b.onclick = () => { const r = b.closest(".hbe"), id = r.dataset.id, h = (db.habits || []).find(x => String(x.id) === id);
+    if(h && (db.hlog || []).some(l => l.done.includes(id)) && !confirm(`"${h.name}" silinsin mi? Geçmiş tikleri de silinir.`)) return; r.remove(); });
+  bindX(); $("#hbAddRow").onclick = () => { $("#hbEl").insertAdjacentHTML("beforeend", row({})); bindX(); };
+  $("#hbCancel").onclick = () => popClose();
+  $("#hbSave").onclick = () => { const rows = [...document.querySelectorAll("#hbEl .hbe")].map(r => ({ id:r.dataset.id, ic:r.querySelector('[name=ic]').value.trim().slice(0, 4), name:clip(r.querySelector('[name=name]').value.trim(), 40), goal:Math.min(31, Math.max(1, Math.round(+r.querySelector('[name=goal]').value || 20))), short:clip(r.querySelector('[name=short]').value.trim(), 16) })).filter(r => r.name);
+    const names = rows.map(r => normT(r.name)); if(new Set(names).size !== names.length){ $("#hbMsg").textContent = "Aynı adla iki madde var."; return; }
+    const keep = new Set(rows.map(r => r.id).filter(Boolean)), gone = (db.habits || []).filter(h => !keep.has(String(h.id))).map(h => String(h.id));
+    db.habits = rows.map(r => { const old = (db.habits || []).find(h => String(h.id) === r.id); return Object.assign(old || { id:String(uid()) + Math.floor(Math.random() * 1e3) }, { ic:r.ic, name:r.name, goal:r.goal, short:r.short, off:false }); });
+    hbCodes(); if(gone.length){ db.hlog = (db.hlog || []).map(l => ({ ...l, done:l.done.filter(x => !gone.includes(x)) })).filter(l => l.done.length); }
+    save(); popClose(); renderHabits(); renderToday(); }; }
+function hbCodes(){ const used = new Set((db.habits || []).map(h => h.code).filter(Boolean)); let n = 1; (db.habits || []).forEach(h => { if(!h.code){ while(used.has("h" + n)) n++; h.code = "h" + n; used.add(h.code); } }); }
+/* sohbet: "yatağı topladım" / "dün kitap okudum" / "yürüyüş yapmadım" / "dışarıdan yemedim" */
+const HB_FILL = new Set(["bugun","dun","ve","de","da","bu","sabah","aksam","ogle","gece","tik","tamam","ok","yaptim","ettim","yaptik","oldu","bitti","attim","yapmadim","etmedim","bugunku","isaretle","x","v"]);
+function hbStems(name){ return normWords(name).filter(w => w !== "yok" && w.length >= 3).map(w => w.slice(0, 4)); }
+function normWords(s){ return String(s || "").toLocaleLowerCase("tr-TR").replace(/[’']/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean); }
+function kHabit(t){ const H = hbList(); if(!H.length || /\d{2,}|https?:/.test(t)) return null; const W = normWords(t); if(!W.length || W.length > 8) return null;
+  const neg = W.some(w => /m[ae](d[iu]m|d[iu]k|di|yac|ms[iu]m)$|^yok$|^olmad/.test(w) && w !== "yok") , dun = W.includes("dun");
+  let best = null;
+  H.forEach(h => { const S = hbStems(h.name); if(!S.length) return; const used = new Set(), hit = S.filter(s => W.some((w, i) => { if(used.has(i) || !w.startsWith(s.slice(0, Math.min(4, s.length)))) return false; used.add(i); return true; }));
+    const need = S.length >= 3 ? S.length - 1 : S.length; if(hit.length < need) return;
+    const extra = W.filter((w, i) => !used.has(i) && !HB_FILL.has(w) && !/(d[iuü]m|t[iuü]m|d[iu]k|t[iu]k|m[ae]d[iu]m|m[ae]d[iu]k)$/.test(w) && w !== "yok");
+    if(extra.length) return; const sc = hit.length / S.length; if(!best || sc > best.sc) best = { h, sc }; });
+  if(!best) return null; const yok = normWords(best.h.name).includes("yok"), on = yok ? (neg || W.includes("yok")) : !neg;
+  return { t:"aliskanlik", ad:best.h.name, tarih:dun ? hbAddDays(today(), -1) : today(), durum:on }; }
+
+/* ===================== ÖNEMLİ GÜNLER ===================== */
+const DY_KIND = { dogum:["🎂","Doğum günü"], yildonumu:["💍","Yıl dönümü"], gun:["📌","Önemli gün"] };
+const DY_MON = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+let dyEdit = null;
+const dyLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+function dyMd(v){ const m = String(v || "").trim().match(/^(\d{1,2})[-./](\d{1,2})$/); if(!m) return null; // "AA-GG"; "GG.AA" de olur
+  let a = +m[1], b = +m[2]; const [mo, d] = /[./]/.test(v) ? [b, a] : [a, b];
+  if(!(mo >= 1 && mo <= 12) || !(d >= 1 && d <= [31,29,31,30,31,30,31,31,30,31,30,31][mo - 1])) return null;
+  return String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
+function dyNext(x, from){ const t = from || today(), y0 = +t.slice(0, 4), [mo, d] = x.md.split("-").map(Number);
+  for(let y = y0; y <= y0 + 1; y++){ const dd = mo === 2 && d === 29 && !dyLeap(y) ? 28 : d, s = `${y}-${String(mo).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; if(s >= t) return s; }
+  return null; }
+const dyDays = (a, b) => Math.round((Date.UTC(+b.slice(0,4), +b.slice(5,7) - 1, +b.slice(8,10)) - Date.UTC(+a.slice(0,4), +a.slice(5,7) - 1, +a.slice(8,10))) / 864e5);
+function dyInfo(x){ const nx = dyNext(x), left = dyDays(today(), nx), age = x.year ? +nx.slice(0, 4) - +x.year : null;
+  return { nx, left, age: age != null && age >= 0 && age < 130 ? age : null }; }
+const dyDate = s => `${+s.slice(8, 10)} ${DY_MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
+function dyAgeTxt(x, I){ if(I.age == null) return ""; const e = x.yEst ? "~" : "";
+  if(x.kind === "yildonumu") return `${e}${I.age}. yıl`; if(x.kind !== "dogum") return "";
+  return I.left === 0 ? `${e}${I.age} yaşına girdi` : `${e}${I.age} yaşına giriyor`; }
+function dySorted(){ return (db.days || []).map(x => ({ x, I:dyInfo(x) })).sort((a,b) => a.I.left - b.I.left || a.x.name.localeCompare(b.x.name, "tr")); }
+const dySig = x => [x.name, x.md, x.year || "", x.kind].join("|");
+function dyIcsEsc(s){ return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+function dyIcs(list){ const st = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""), L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MERKEZ//Onemli Gunler//TR","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  list.forEach(x => { const nx = dyNext(x), [mo, d] = x.md.split("-").map(Number), k = DY_KIND[x.kind] || DY_KIND.gun;
+    const s = nx.replace(/-/g, ""), e = (() => { const t = new Date(Date.UTC(+nx.slice(0,4), +nx.slice(5,7) - 1, +nx.slice(8,10) + 1)); return t.toISOString().slice(0, 10).replace(/-/g, ""); })();
+    const title = x.kind === "dogum" ? `${k[0]} ${x.name} doğum günü` : x.kind === "yildonumu" ? `${k[0]} ${x.name} yıl dönümü` : `${k[0]} ${x.name}`;
+    L.push("BEGIN:VEVENT", `UID:merkez-gun-${String(x.id).replace(/[^\w.-]/g, "")}@merkez`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${s}`, `DTEND;VALUE=DATE:${e}`,
+      mo === 2 && d === 29 ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "RRULE:FREQ=YEARLY", `SUMMARY:${dyIcsEsc(title)}`,
+      ...(x.year ? [`DESCRIPTION:${dyIcsEsc((x.kind === "dogum" ? "Doğum yılı " : "Başlangıç yılı ") + x.year + (x.yEst ? " (tahmini)" : ""))}`] : []),
+      "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Yarın: " + title)}`,"TRIGGER:-PT15H","END:VALARM",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Bugün: " + title)}`,"TRIGGER:PT9H","END:VALARM", "END:VEVENT"); });
+  L.push("END:VCALENDAR"); return L.join("\r\n") + "\r\n"; }
+function dyDownload(list, name){ const blob = new Blob([dyIcs(list)], { type:"text/calendar;charset=utf-8" }), u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  list.forEach(x => { x.cal = today(); x.calSig = dySig(x); }); save(); renderDays(); }
+function dyCalAll(){ const all = db.days || []; if(!all.length){ dyMsg("Önce bir tarih ekle."); return; }
+  const fresh = all.filter(x => x.calSig !== dySig(x));
+  if(!fresh.length){ if(!confirm("Hepsi daha önce takvime eklendi. Yine de hepsini tekrar indireyim mi? (Takvimde aynı gün iki kez görünebilir.)")) return; dyDownload(all, "merkez-onemli-gunler.ics"); dyMsg("Takvim dosyası indi. Açınca takvimine eklenir."); return; }
+  dyDownload(fresh, "merkez-onemli-gunler.ics");
+  dyMsg(`${fresh.length} tarih takvim dosyasına kondu${fresh.length < all.length ? ` (${all.length - fresh.length} tanesi zaten takvimdeydi, tekrar koymadım)` : ""}. Dosyayı açınca takvimine eklenir; her yıl tekrar eder, bir gün önce ve o gün 09:00'da hatırlatır.`); }
+function dyMsg(t){ const el = $("#dyNote"); if(el){ el.textContent = t; el.classList.add("on"); } }
+function dyFormHtml(x){ const v = x || { kind:"dogum" }, [mo, d] = v.md ? v.md.split("-").map(Number) : [0, 0];
+  return `<form id="dyF" class="mini dyf" autocomplete="off">
+    <input name="name" placeholder="Kim / ne? (ör. Ayşe)" value="${esc(v.name || "")}" required maxlength="60">
+    <div class="row"><select name="d" required><option value="">Gün</option>${Array.from({length:31}, (_, i) => `<option${i + 1 === d ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+      <select name="m" required><option value="">Ay</option>${K_MON.map((n, i) => `<option value="${i + 1}"${i + 1 === mo ? " selected" : ""}>${n.charAt(0).toLocaleUpperCase("tr-TR") + n.slice(1)}</option>`).join("")}</select>
+      <select name="kind">${Object.entries(DY_KIND).map(([k, [ic, l]]) => `<option value="${k}"${v.kind === k ? " selected" : ""}>${ic} ${l}</option>`).join("")}</select></div>
+    <div class="row"><input name="year" type="number" inputmode="numeric" min="1900" max="${yearNow()}" placeholder="Doğum yılı (biliyorsan)" value="${v.year || ""}">
+      <label class="dyest"><input type="checkbox" name="est"${v.yEst ? " checked" : ""}> yıl tahmini</label></div>
+    <div class="row"><button class="primary">${x ? "✓ Güncelle" : "Kaydet"}</button><button type="button" id="dyCancel">Vazgeç</button></div></form>`; }
+function dyOpenForm(x){ dyEdit = x || null; $("#dyForm").innerHTML = dyFormHtml(x); $("#dyForm").classList.add("on");
+  const f = $("#dyF"); f.name.focus();
+  $("#dyCancel").onclick = () => { dyEdit = null; $("#dyForm").innerHTML = ""; $("#dyForm").classList.remove("on"); };
+  f.onsubmit = e => { e.preventDefault(); const name = clip(f.name.value.trim(), 60), mo = +f.m.value, d = +f.d.value, md = dyMd(`${mo}-${d}`), yr = +f.year.value || null;
+    if(!name || !md){ dyMsg(md ? "Bir ad yaz." : "Bu ayda o gün yok, tarihi kontrol et."); return; }
+    if(yr && (yr < 1900 || yr > +yearNow())){ dyMsg("Yıl 1900 ile bu yıl arasında olmalı."); return; }
+    const dup = (db.days || []).find(y => y !== dyEdit && normT(y.name) === normT(name) && y.md === md);
+    if(dup){ dyMsg(`${dup.name} için bu tarih zaten var.`); return; }
+    db.days = db.days || [];
+    if(dyEdit) Object.assign(dyEdit, { name, md, year:yr, yEst:!!(yr && f.est.checked), kind:f.kind.value });
+    else db.days.push({ id:String(uid()), name, md, year:yr, yEst:!!(yr && f.est.checked), kind:f.kind.value });
+    dyEdit = null; save(); $("#dyForm").innerHTML = ""; $("#dyForm").classList.remove("on"); renderDays(); renderToday(); }; }
+function renderDays(){ const el = $("#dyList"); if(!el) return; const S = dySorted();
+  el.innerHTML = S.length ? S.map(({ x, I }) => { const k = DY_KIND[x.kind] || DY_KIND.gun, ag = dyAgeTxt(x, I), inCal = x.calSig === dySig(x);
+    return `<div class="dyc${I.left === 0 ? " today" : I.left <= 7 ? " soon" : ""}"><span class="dyi">${k[0]}</span>
+      <div class="dym"><div class="dyn">${esc(x.name)}${ag ? ` <span class="dya"${x.yEst ? ' title="Yıl tahmini"' : ""}>${ag}</span>` : ""}</div>
+        <div class="dyd">${dyDate(I.nx)}${inCal ? ' · <span title="Takvime eklendi">📅 takvimde</span>' : ""}</div></div>
+      <div class="dyl">${I.left === 0 ? "<b>Bugün</b>" : `<b>${I.left}</b><small>gün</small>`}</div>
+      <div class="dyb"><button type="button" class="small" data-dycal="${esc(String(x.id))}" title="Yalnız bunu takvime ekle">📅</button><button type="button" class="small" data-dyed="${esc(String(x.id))}" title="Düzenle">✎</button><button type="button" class="small" data-dydel="${esc(String(x.id))}" title="Sil">✕</button></div></div>`; }).join("")
+    : `<div class="muted" style="padding:14px 4px">Henüz tarih yok. "+ Tarih" ile ekle ya da ana sayfada yaz: <i>"Ayşe'nin doğum günü 3 mart"</i>.</div>`;
+  const byId = id => (db.days || []).find(y => String(y.id) === id);
+  el.querySelectorAll("[data-dyed]").forEach(b => b.onclick = () => dyOpenForm(byId(b.dataset.dyed)));
+  el.querySelectorAll("[data-dycal]").forEach(b => b.onclick = () => { const x = byId(b.dataset.dycal); if(!x) return;
+    if(x.calSig === dySig(x) && !confirm(`${x.name} daha önce takvime eklendi. Yine de indireyim mi? (İki kez görünebilir.)`)) return;
+    dyDownload([x], "merkez-" + normT(x.name).replace(/\s+/g, "-").slice(0, 30) + ".ics"); dyMsg(`${x.name} takvim dosyası indi. Açınca takvimine eklenir.`); });
+  el.querySelectorAll("[data-dydel]").forEach(b => b.onclick = () => { const x = byId(b.dataset.dydel); if(!x || !confirm(`${x.name} silinsin mi?`)) return;
+    db.days = db.days.filter(y => y !== x); save(); renderDays(); renderToday(); }); }
+/* sohbet kutusu tek satır: çok satırlı yapıştırmada satırlar yapışmasın, " ; " ile ayrılsın */
+if($("#chatInput")) $("#chatInput").addEventListener("paste", e => { const t = ((e.clipboardData || window.clipboardData) || { getData:() => "" }).getData("text") || ""; if(!/\n/.test(t.trim())) return;
+  e.preventDefault(); const el = e.target, v = t.split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(" ; "); el.setRangeText(v, el.selectionStart, el.selectionEnd, "end"); });
+function dyInit(){ if(!$("#dyAdd")) return; $("#dyAdd").onclick = () => dyOpenForm(null); $("#dyCal").onclick = dyCalAll; }
+
 /* ===================== SEKMELER ===================== */
 function showView(id){ document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === id));
   if(id === "shop") requestAnimationFrame(shopShow);
   if(id === "library"){ requestAnimationFrame(() => { libInit(); libStart(); if(libKind === "books" && !goalNow() && !L.focus) $("#fGoal").classList.add("on"); }); } }
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => showView(b.dataset.v));
+dyInit();
 
 /* ===================== YATIRIM ===================== */
 const INV_K = { hisse:{ t:"Hisse & temettü", ic:"📈", unit:"adet", c:"#60a5fa", ph:"Hisse kodu (örn: THYAO, TUPRS)" },
@@ -8282,6 +8527,9 @@ function popClose(){ $("#imp").classList.remove("on"); delete $("#imp").dataset.
 /* --- Bugün kartı --- */
 function renderToday(){ const el = $("#todayCard"); if(!el) return; const rows = [];
   const u = upcoming(7).slice(0, 3); if(u.length) rows.push(["⏰", "Yaklaşan", u.map(x => `${x.date === today() ? "<b>Bugün</b>" : dShort(x.date)} · ${esc(x.name)}${x.amount ? ` <b>${tl(x.amount)}</b>` : ""}`).join("<br>"), "finance"]);
+  { const H = HB_ON ? hbList() : []; if(H.length){ const n = H.filter(h => hbDone(h.id, today())).length, M = hbMonth(today().slice(0, 7)), mp = Math.round(M.reduce((s,x) => s + Math.min(x.n, x.goal), 0) / M.reduce((s,x) => s + x.goal, 0) * 100), back = M.filter(x => x.ahead <= -2).sort((a,b) => a.ahead - b.ahead)[0];
+    rows.unshift(["✔︎", "Günlük", `Bugün <b>${n}/${H.length}</b>${n < H.length ? ` · kalan: ${H.filter(h => !hbDone(h.id, today())).map(h => esc(h.ic || h.name)).join(" ")}` : " · hepsi tamam"}<br><span class="muted">Bu ay hedefin %${mp}'i${back ? ` · ${esc(back.h.name)} ${Math.ceil(-back.ahead)} gün geride` : ""}</span>`, "journal"]); } }
+  { const D = dySorted().filter(o => o.I.left <= 30).slice(0, 2); if(D.length) rows.unshift(["🎂", "Önemli gün", D.map(({ x, I }) => `${I.left === 0 ? "<b>Bugün</b>" : I.left === 1 ? "<b>Yarın</b>" : `${I.left} gün`} · ${esc(x.name)}${dyAgeTxt(x, I) ? ` <span class="muted">${dyAgeTxt(x, I)}</span>` : ""}`).join("<br>"), "days"]); }
   const rd = db.books.filter(b => b.status === "okunuyor"); rows.push(["📖", "Okuyorum", rd.length ? rd.slice(0,2).map(b => esc(b.title)).join(", ") : "Şu an okuduğun kitap yok", "library"]);
   try { const B = invBase(), S = invSteps(B), i = S.findIndex(s => !stepDone(s)); rows.push(["🧭", "Sıradaki adım", i < 0 ? "Tüm basamaklar tamam" : `${i + 1}. ${S[i].t} · %${Math.round(S[i].goal > 0 ? Math.min(100, S[i].cur / S[i].goal * 100) : 0)}`, "invest"]); } catch(e){}
   const g = db.goals.filter(g => !g.sample && goalPct(g) < 100).sort((a,b) => goalYear(a) - goalYear(b))[0]; if(g) rows.push(["🎯", "Hedef", `${esc(g.title)} · %${goalPct(g)}`, "goals"]);
@@ -8770,6 +9018,28 @@ function kEpisode(t){ const s = KL(t); let m = s.match(/(\d{1,2})\s*\.?\s*sezon(
   return a; }
 function kTaskMatch(s){ const open = db.tasks.filter(x => !x.done); let best = null, bs = 0; open.forEach(x => { const a = normT(x.text), b = normT(s); const v = a && b ? (b.includes(a) || a.includes(b) ? .95 : simT(x.text, s)) : 0; if(v > bs){ bs = v; best = x; } }); return bs >= .6 ? best : null; }
 /* tek parça mesajı kayıtlara çevir */
+function kDayName(n){ n = String(n || "").trim().replace(/^["'“]|["'”]$/g, ""); if(/['’]/.test(n)) n = n.split(/['’]/)[0];
+  else if(/m(ın|in|un|ün)$/i.test(n)) n = n.replace(/(ın|in|un|ün)$/i, ""); else if(/[aeıioöuü](nın|nin|nun|nün)$/i.test(n)) n = n.replace(/(nın|nin|nun|nün)$/i, "");
+  n = n.replace(/\s+/g, " ").trim(); return n ? n.charAt(0).toLocaleUpperCase("tr-TR") + n.slice(1, 60) : ""; }
+function kDayAct(t){ const T = String(t || "").trim(), MON = "(" + K_MON.join("|") + ")[a-zçğıöşü]*";
+  let m = T.match(/^(.+?)\s+(doğum\s*gününü|yıl\s*dönümünü|yıldönümünü)\s+(?:sil|kaldır)\.?$/i);
+  if(m){ const nm = kDayName(m[1]), x = (db.days || []).find(y => normT(y.name) === normT(nm)); return x ? { t:"sil", tur:"gun", id:x.id } : null; }
+  const dRe = new RegExp("(\\d{1,2})\\s*(?:[./]\\s*(\\d{1,2})|\\s+" + MON + ")(?:\\s*[./]?\\s*((?:19|20)\\d{2}))?", "i");
+  m = T.match(new RegExp("^(.+?)\\s+(doğum\\s*günü|yıl\\s*dönümü|yıldönümü)\\s*(?:=|:|-)?\\s*(.+)$", "i"));
+  let name, kind, rest;
+  if(m){ name = m[1]; kind = /doğum/i.test(m[2]) ? "dogum" : "yildonumu"; rest = m[3]; }
+  else { m = T.match(new RegExp("^(.+?)\\s+(" + dRe.source + ")\\s+doğumlu(.*)$", "i")); if(!m) return null; name = m[1]; kind = "dogum"; rest = m[2] + " " + (m[m.length - 1] || ""); }
+  const d = rest.match(dRe); if(!d) return null; const mo = d[2] ? +d[2] : K_MON.indexOf(d[3].toLocaleLowerCase("tr-TR")) + 1, md = dyMd(`${mo}-${+d[1]}`); if(!md) return null;
+  const nm = kDayName(name); if(!nm || nm.length > 40 || /\d/.test(nm)) return null;
+  const a = { t:"gun", ad:nm, tarih:md, tur:kind }; if(d[4]) a.yil = +d[4];
+  const ag = rest.match(/(\d{1,3})\s*yaşın(?:a|da)\s*(girecek|giriyor|basacak|olacak)?/i) || rest.match(/(\d{1,3})\s*yaşına\s*(girecek|giriyor|basacak)/i);
+  if(!a.yil && ag){ a.yas = +ag[1]; if(ag[2] || /yaşına/i.test(ag[0])) a.yas_girecek = true; }
+  if(/tahmin|galiba|sanırım|yaklaşık/i.test(rest) || a.yas) a.tahmini = true; return a; }
+function kDayMany(t){ // tek satıra yapıştırılmış birden çok tarih: "Ayşe doğum günü 3 mart Can doğum günü 14 eylül 30 yaşında …"
+  const T = String(t || ""), re = new RegExp("(.+?\\s+(?:doğum\\s*günü|yıl\\s*dönümü|yıldönümü)\\s*[:=-]?\\s*\\d{1,2}(?:\\s*[./]\\s*\\d{1,2}|\\s+(?:" + K_MON.join("|") + ")[a-zçğıöşü]*)(?:\\s*[./]?\\s*(?:19|20)\\d{2})?(?:\\s*,?\\s*\\(?\\s*\\d{1,3}\\s*yaşın(?:a|da)(?:\\s+(?:girecek|giriyor|basacak|olacak))?\\s*\\)?)?(?:\\s*,?\\s*\\(?(?:tahmini|yaklaşık)\\)?)?)\\s*[,;.]?\\s*", "gi");
+  const segs = [...T.matchAll(re)]; if(segs.length < 2) return null;
+  if(T.replace(re, "").trim().length > 2) return null;
+  const A = segs.map(m => kDayAct(m[1].trim().replace(/^(ve|ayrıca)\s+/i, ""))); return A.every(Boolean) ? A : null; }
 function kOne(t){ const s = KL(t).trim(), acts = [], url = ((t.match(/https?:\/\/[^\s<>"']+/) || [])[0] || "").replace(/[).,;!?]+$/, "");
   if(!s) return acts;
   if(url){ const a = { t:"istek", link:url }, A = kAmounts(t.replace(url, "")); if(A[0]) a.fiyat = A[0].v; const nm = kSlugName(url); if(nm){ a.ad = nm; a.ad_linkten = true; }
@@ -8781,6 +9051,9 @@ function kOne(t){ const s = KL(t).trim(), acts = [], url = ((t.match(/https?:\/\
     const x = L5.find(m => normT(m.title) === normT(ad)) || L5.find(m => simT(m.title, ad) > .85);
     const g = gm[3].split(/\s*(?:,|\sve\s)\s*/).map(z => z.trim()).filter(Boolean).map(z => z.charAt(0).toLocaleUpperCase("tr-TR") + z.slice(1)).join(", ");
     if(x && g) return [{ t:"duzenle", tur, id:String(x.id), alanlar:{ tur:g } }]; }
+  // önemli gün: "Ayşe'nin doğum günü 3 mart" / "Can'ın doğum günü 14.9.1996" / "Deniz 8 ekim doğumlu, 30 yaşında" / "X doğum gününü sil"
+  { const dk = kDayAct(t); if(dk) return [dk]; }
+  { const hb = HB_ON && kHabit(t); if(hb) return [hb]; }
   // ekstre kuralı: "X kart döndürme" / "Y 2.400 TL arkadaşım ödüyor" / "X kuralını kaldır"
   let km = t.match(/^(.+?)\s*(?:'?(?:yı|yi|yu|yü|ı|i|u|ü))?\s*(?:=|:|-)?\s*(?:bir\s+)?(kart döndürme|döndürme)(?:\s*(?:dir|dır|sı|si|yapıyorum|gider değil|sayma|say))*\.?$/i);
   if(km && !/https?:/.test(t)) return [{ t:"ekstre_kural", is_yeri:km[1].trim(), kural:"dondurme" }];
@@ -8823,6 +9096,7 @@ function ruleParse(text){ const t = String(text || "").trim(), s = KL(t); if(!t)
   if(/^(geri al|geri alır mısın|son kaydı geri al|yanlış oldu geri al|iptal et)\.?$/.test(s)) return { undo:true };
   if(/^(son(?:\s+eklenen)?\s+(gideri|harcamayı|kaydı)\s+sil)\.?$/.test(s)){ const e = db.expenses.slice().reverse().find(x => x.src === "chat") || db.expenses.at(-1); return e ? { acts:[{ t:"sil", tur:"gider", id:e.id }] } : null; }
   if(/\n/.test(t) && kMediaKind(s)){ const k = kMediaKind(s), M = kMediaActs(t, k); if(M.length) return { acts:M }; }
+  { const MM = kDayMany(t); if(MM) return { acts:MM }; }
   let acts = kOne(t); const parts = t.split(/\s*(?:[;\n]|\.\s+|,\s+(?=\S)|\s+ayrıca\s+|\s+bir de\s+)\s*/).map(x => x.trim()).filter(Boolean);
   if(parts.length > 1){ const P = parts.map(kOne); if(P.filter(a => a.length).length > 1 && P.every(a => a.length)) acts = P.flat(); else if(!acts.length){ const ok = P.filter(a => a.length); if(ok.length) acts = ok.flat(); } }
   const G = acts.filter(a => a.t === "gunluk"); if(G.length > 1){ const M = Object.assign({}, ...G); acts = acts.filter(a => a.t !== "gunluk").concat([M]); }
@@ -8833,6 +9107,8 @@ const RULE_HELP = `Bunu tam anlayamadım, hiçbir şey kaydetmedim. Şöyle yaza
 • "yarın faturayı öde" · "yapılacak: vergi dairesini ara"
 • "Inception filmini izledim 8/10" · "Dune kitabını okuyorum" · "MobLand 2. sezon 3. bölümü izledim"
 • "Netflix aboneliği 229 TL ayın 5'i" · "7 saat uyudum, enerjim 4"
+• "Ayşe'nin doğum günü 3 mart" · "Deniz 8 ekim doğumlu, 30 yaşında"
+• "yatağı topladım" · "dün kitap okudum" (Günlük tikleri)
 • link + "bunu almak istiyorum" · "geri al" · "son gideri sil"`;
 function aiOn(){ try { if(askBridge()) return true; } catch(e){} try { return typeof CLOUD === "object" && !!CLOUD.sample; } catch(e){ return false; } }
 function ruleReply(text){ const R = ruleParse(text);
@@ -8942,7 +9218,7 @@ document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q =
   else if(q === "journal") showView("journal");
   else if(q === "shop"){ showView("shop"); setTimeout(() => { const i = $("#sAdd"); if(i) i.focus(); }, 120); } });
 $("#chatSave").onclick = chatExtract;
-function renderAll(){ meetApply(); mobileSync(); renderBackup(); renderCareer(); renderModels(); renderSuggestions(); renderInsights(); renderChat(); renderJournal(); renderGoals(); renderFinance(); renderInvest(); renderLibrary(); renderToday(); renderWeekly(); renderProfile(); renderShop(); renderMeet(); const dueN = renderDecisions();
+function renderAll(){ meetApply(); mobileSync(); renderBackup(); renderCareer(); renderModels(); renderSuggestions(); renderInsights(); renderChat(); renderJournal(); renderGoals(); renderFinance(); renderInvest(); renderLibrary(); renderToday(); renderDays(); renderHabits(); renderWeekly(); renderProfile(); renderShop(); renderMeet(); const dueN = renderDecisions();
   if(dueN) $("#todayNudge").insertAdjacentHTML("beforeend", ` <span class="nudge">Sonucu sorulacak ${dueN} kararın var <button class="small" onclick="showView('decisions')">Bak</button></span>`); }
 setInterval(() => $("#clock").textContent = new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}), 1000);
 applyFixed(); chatAutoEnd(); renderAdvisors(); renderAll(); renderChatHistB(); loadJournalForm(); checkEmbeddedImport();
