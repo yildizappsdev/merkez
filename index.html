@@ -6995,8 +6995,8 @@ const wdIds = (e, p) => ((e.claims && e.claims[p]) || []).map(z => z.mainsnak &&
 const wdLabel = e => e && e.labels && ((e.labels.tr || e.labels.en || Object.values(e.labels)[0] || {}).value) || "";
 /* Wikimedia hız sınırı: istekleri sıraya koy (en az 1,1 sn arayla), 429 gelirse bekleyip en fazla 2 kez yeniden dene, sonuçları sakla */
 let fWq = Promise.resolve(), fWlast = 0; const fWc = {};
-function fWiki(u){ if(fWc[u]) return fWc[u]; const run = async () => { for(let k = 0; k < 3; k++){ const gap = 1100 - (Date.now() - fWlast); if(gap > 0) await new Promise(z => setTimeout(z, gap)); fWlast = Date.now();
-      try { return await fJSON(u); } catch(e){ if(!/429/.test(e.message) || k === 2) throw e; await new Promise(z => setTimeout(z, 4000 * (k + 1))); } } };
+function fWiki(u){ if(fWc[u]) return fWc[u]; const run = async () => { for(let k = 0; k < 3; k++){ const gap = 1500 - (Date.now() - fWlast); if(gap > 0) await new Promise(z => setTimeout(z, gap)); fWlast = Date.now();
+      try { return await fJSON(u); } catch(e){ if(!/429/.test(e.message) || k === 2) throw e; await new Promise(z => setTimeout(z, 6000 * (k + 1))); } } };
   const p = fWq.then(run, run); fWq = p.catch(() => {}); fWc[u] = p; p.catch(() => { delete fWc[u]; }); return p; }
 async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, ids = [], tn = fNorm(x.title), word = x.type === "dizi" ? "dizi" : "film";
   const names = e => [wdLabel(e), ...Object.values(e.labels || {}).map(l => l.value), ...Object.values(e.aliases || {}).flat().map(a => a.value), ...Object.values(e.sitelinks || {}).map(s => String(s.title || "").replace(/\s*\([^)]*\)$/, ""))];
@@ -7009,7 +7009,10 @@ async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, id
     const E = (await fWiki(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|labels|aliases|sitelinks&languages=tr|en&ids=${ids.slice(0, 12).join("|")}`)).entities || {};
     const C = Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && near(e)), Y = x.year ? C.filter(e => Math.abs(+wdYear(e) - +x.year) <= 1) : C;
     const pick = L => L.length === 1 ? L[0] : L.filter(exact).length === 1 ? L.filter(exact)[0] : null;
-    const r = x.year ? pick(Y) : (C.filter(exact).length === 1 ? C.filter(exact)[0] : null); if(r) return r; }
+    let r = x.year ? pick(Y) : (C.filter(exact).length === 1 ? C.filter(exact)[0] : null);
+    if(!r && x.year){ const w0 = fNorm(String(x.title).split(/[\s:]+/)[0]);   // devam filmi: "Dune 2" ↔ "Dune: Part Two"; aynı yıl, aynı tür, adı aynı kelimeyle başlayan TEK aday
+      const Z = w0.length >= 3 ? Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && Math.abs(+wdYear(e) - +x.year) <= 0 && names(e).some(n => fNorm(n).startsWith(w0))) : []; if(Z.length === 1) r = Z[0]; }
+    if(r) return r; }
   return null; }   // birden çok aday ya da hiç: uydurmamak için boş
 async function freeDirector(x){ const e = await wdFind(x); if(!e) return "";
   let ids = wdIds(e, "P57"); if(!ids.length && x.type === "dizi") ids = wdIds(e, "P170"); if(!ids.length) return "";
