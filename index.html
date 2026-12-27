@@ -6997,7 +6997,7 @@ const wdIds = (e, p) => ((e.claims && e.claims[p]) || []).map(z => z.mainsnak &&
 const wdLabel = e => e && e.labels && ((e.labels.tr || e.labels.en || Object.values(e.labels)[0] || {}).value) || "";
 /* Wikimedia hız sınırı: istekleri sıraya koy (en az 1,1 sn arayla), 429 gelirse bekleyip en fazla 2 kez yeniden dene, sonuçları sakla */
 let fWq = Promise.resolve(), fWlast = 0; const fWc = {};
-function fWiki(u){ if(fWc[u]) return fWc[u]; const run = async () => { for(let k = 0; k < 3; k++){ const gap = 1500 - (Date.now() - fWlast); if(gap > 0) await new Promise(z => setTimeout(z, gap)); fWlast = Date.now();
+function fWiki(u, minGap = 1500){ if(fWc[u]) return fWc[u]; const run = async () => { for(let k = 0; k < 3; k++){ const gap = minGap - (Date.now() - fWlast); if(gap > 0) await new Promise(z => setTimeout(z, gap)); fWlast = Date.now();
       try { return await fJSON(u); } catch(e){ if(!/429/.test(e.message) || k === 2) throw e; await new Promise(z => setTimeout(z, 6000 * (k + 1))); } } };
   const p = fWq.then(run, run); fWq = p.catch(() => {}); fWc[u] = p; p.catch(() => { delete fWc[u]; }); return p; }
 async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, ids = [], tn = fNorm(x.title), word = x.type === "dizi" ? "dizi" : "film";
@@ -8577,8 +8577,7 @@ function simT(a, b){ a = normT(a); b = normT(b); if(!a || !b) return 0; if(a ===
 async function imgFixTitle(it){ if(!navigator.onLine) return; const kind = it.kind === "books" ? "kitap" : it.kind;
   for(const host of ["tr", "en"]){ try {
     const q = it.title + (kind === "kitap" ? "" : " " + (host === "tr" ? kind : kind === "dizi" ? "TV series" : "film"));
-    const r = await fetch(`https://${host}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=6&srsearch=${encodeURIComponent(q)}`);
-    const j = await r.json(); const c = ((j.query && j.query.search) || []).map(x => x.title.replace(/\s*\([^)]*\)$/, ""));
+    const j = await fWiki(`https://${host}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=6&srsearch=${encodeURIComponent(q)}`, 350); const c = ((j.query && j.query.search) || []).map(x => x.title.replace(/\s*\([^)]*\)$/, ""));
     let best = null, bs = 0; c.forEach(t => { const v = simT(t, it.title); if(v > bs){ bs = v; best = t; } });
     if(bs === 1){ if(best.toLocaleLowerCase("tr-TR") !== it.title.toLocaleLowerCase("tr-TR")){ it.ocr = it.title; it.title = best; it.fixed = true; } return; }   // yalnız harf işareti farkı (Kleöpatra → Kleopatra)
     if(best && bs >= .8){ it.ocr = it.title; it.title = best; it.fixed = true; return; } } catch(e){} } }
