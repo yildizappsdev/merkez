@@ -475,6 +475,9 @@ html.macapp header{padding-left:96px}
 .ccard .chips button.on{background:#2a1a10;color:#f6efe0;border-color:#2a1a10}
 .ccard .stars{display:flex;gap:2px;font-size:20px;cursor:pointer;color:#cdbf9f}
 .ccard .stars span.on{color:#9a6a1c}
+.ccard .stars.s10{gap:1px;font-size:19px;align-items:center;flex-wrap:wrap}.ccard .stars span.half{background:linear-gradient(90deg,#9a6a1c 50%,currentColor 50%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.libwrap.media .ccard .stars span.half{background:linear-gradient(90deg,#e8b66a 50%,#3a4553 50%);-webkit-background-clip:text;background-clip:text}
+.ccard .stars .rnum{font-style:normal;font-size:14px;margin-left:8px;opacity:.8;cursor:default}
 .ccard .dots{display:flex;gap:7px}
 .ccard .dots i{width:16px;height:16px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .ccard .dots i.on{box-shadow:0 0 0 2px #f6efe0,0 0 0 3.5px #2a1a10}
@@ -5419,7 +5422,9 @@ function migrate(d){ (d.goals || []).forEach(g => { if(!g.year) g.year = +String
     {id:11, horizon:"1", area:"atlas", title:"Maaşımı 75.000 ₺'ye çıkarmak", salary:75000, progress:0, sample:true},
     {id:12, horizon:"1", area:"usta", title:"İngilizce mülakat seviyesine gelmek", progress:30, sample:true},
     {id:13, horizon:"3", area:"atlas", title:"Takım lideri olmak", progress:10, sample:true},
-    {id:14, horizon:"5", area:"mimar", title:"Kendi ürünümden düzenli gelir", progress:5, sample:true}] : []; d.targets = d.targets || {ogrenme:300, spor:150, proje:300}; return d; }
+    {id:14, horizon:"5", area:"mimar", title:"Kendi ürünümden düzenli gelir", progress:5, sample:true}] : []; d.targets = d.targets || {ogrenme:300, spor:150, proje:300};
+  if(d.rScale !== 10){ (d.books || []).concat(d.media || []).forEach(x => { if(+x.rating > 0) x.rating = Math.min(10, Math.round(+x.rating * 2 * 2) / 2); }); d.rScale = 10; }   // puanlar artık 10 üzerinden: eski 4/5 → 8/10
+  return d; }
 db = migrate(db);
 function save(){ try { LS.setItem(KEY, JSON.stringify(db)); } catch(e){} if(typeof sSchedule === "function") sSchedule(); }
 const uid = () => Date.now() + Math.floor(Math.random()*1000);
@@ -5721,7 +5726,7 @@ function lifeSummary(){
   const goals = db.goals.map(g => `- ${goalYear(g)} yılına kadar (${goalLeft(g)} yıl): ${g.title} (%${goalPct(g)})${g.sample?" (ÖRNEK)":""}`).join("\n") || "- yok";
   const F = db.finance, fin = Array.from({length:6}, (_,k) => ymShift(finNow(), k-5)).map(m => `${m} dönemi: gelir ${incOf(m)||"?"} TL${db.income[m]?` (taban ${db.income[m].base||0}, prim ${db.income[m].prim||0})`:""}, gider ${expTotal(m)} TL`).join("; ") + `; birikim ${F.birikim??"?"} TL`;
   const decs = db.decisions.slice(0,8).map(d => `- ${d.date}: ${d.title}${d.result?` → ${RES[d.result]}${d.lesson?` (ders: ${d.lesson})`:""}`:""}`).join("\n") || "- yok";
-  const lib = [...db.books.map(b => `kitap: ${b.title}${b.author?` (${b.author})`:""} [${b.status}]${b.rating?` ${b.rating}/5`:""}${b.lesson?` ders: ${b.lesson}`:""}`), ...db.media.map(m => `${m.type}: ${m.title} [${m.status}]${m.rating?` ${m.rating}/5`:""}`)].slice(-25).join("; ") || "yok";
+  const lib = [...db.books.map(b => `kitap: ${b.title}${b.author?` (${b.author})`:""} [${b.status}]${b.rating?` ${b.rating}/10`:""}${b.lesson?` ders: ${b.lesson}`:""}`), ...db.media.map(m => `${m.type}: ${m.title} [${m.status}]${m.rating?` ${m.rating}/10`:""}`)].slice(-25).join("; ") || "yok";
   const p = finNow(), R = db.income[p] || {}, ML = db.finance.meal || {}, mealSp = monthExpAll(p).filter(e => e.pay === "yemek").reduce((t,e) => t + e.amount, 0);
   const finX = [`Şu anki dönem ${perLabel(p).replace(/<[^>]+>/g, "")} (${p}): maaş ${R.base ?? "-"}, prim ${R.prim ?? "-"}, ek gelirler ${(R.extras || []).map(x => x.note + " " + x.amount).join(", ") || "yok"}, yan iş geliri ${bizInM(p)}, toplam gelir ${incOf(p)}, gider ${expTotal(p)} (yemek kartı hariç), kalan ${incOf(p) - expTotal(p)}`,
     `Yemek kartı (ayrı cüzdan, gelire/gidere girmez): ${ML.amount ? `${ML.brand || "yemek kartı"} aylık ${ML.amount}, bu dönem harcanan ${mealSp}, kalan ${ML.amount - mealSp}` : "girilmedi"}`,
@@ -5796,7 +5801,7 @@ function actField(kind, v, tur){ // sohbetten gelen değeri kontrol eder; geçer
     case "pct": { const n = numZ(v); return n != null && n <= 100 ? n : undefined; }
     case "res": return ["iyi","orta","kotu"].includes(v) ? v : (Object.entries(RES).find(([k,l]) => String(l).toLocaleLowerCase("tr-TR").includes(String(v).toLocaleLowerCase("tr-TR"))) || [])[0];
     case "prio": return [1,2,3].includes(+v) ? +v : undefined; case "url": return /^https?:\/\//.test(v || "") ? v : undefined;
-    case "r15": return +v >= 1 && +v <= 5 ? Math.round(+v) : undefined; case "day": return +v >= 1 && +v <= 31 ? Math.round(+v) : undefined; case "r5": return +v >= 0 && +v <= 5 ? Math.round(+v) : undefined;
+    case "r15": return +v >= 1 && +v <= 5 ? Math.round(+v) : undefined; case "day": return +v >= 1 && +v <= 31 ? Math.round(+v) : undefined; case "r5": { const r = +String(v).replace(",", ".").replace(/\s*\/\s*10$/, ""); return r >= 0 && r <= 10 ? Math.round(r * 2) / 2 : undefined; }
     case "st": return (LIBST[tur] || []).includes(v) ? v : undefined; }
 }
 function recIndex(){ // Claude'un düzenle / sil için gördüğü kayıtlar (kimlikleriyle)
@@ -5833,7 +5838,7 @@ EKLEME nesneleri (verilmeyen alanı yazma):
 {"t":"aldim","id":"istek kimliği","fiyat":sayı,"tarih":"YYYY-AA-GG","odeme":"..."}  istek listesindeki ürünü alındı yapar ve gidere yazar.
 {"t":"karar","baslik":"kısa karar","neden":"tek cümle","alan":"atlas|kasa|usta|kale|kopru|mimar|vezir"}
 {"t":"abonelik","ad":"Netflix","tutar":sayı,"gun":1-31,"kategori":"Eğlence / abonelik ya da başka","odeme":"kart adı"}
-{"t":"kitap","ad":"kitap adı","yazar":"…","durum":"okunacak|okunuyor|okundu"}  {"t":"film","ad":"…","yonetmen":"(biliyorsan)","durum":"izlenecek|izleniyor|izlendi"}  {"t":"dizi","ad":"…","yonetmen":"(biliyorsan)","durum":"izlenecek|izleniyor|izlendi"}
+{"t":"kitap","ad":"kitap adı","yazar":"…","durum":"okunacak|okunuyor|okundu","puan":"1-10 (söylediyse; 10 üzerinden, 7.5 olabilir)"}  {"t":"film","ad":"…","yonetmen":"(biliyorsan)","yil":"(söylediyse)","durum":"izlenecek|izleniyor|izlendi","puan":"1-10 (söylediyse)"}  {"t":"dizi","ad":"…","yonetmen":"(biliyorsan)","durum":"izlenecek|izleniyor|izlendi","puan":"1-10 (söylediyse)"}
 {"t":"yan_is","is":"${db.biz.map(b => b.id).join("|") || "yok"}","yon":"gelir|gider","tutar":sayı,"tarih":"YYYY-AA-GG","not":"kısa"}  (Yan işler: ${db.biz.map(b => b.id + " = " + b.name).join(", ") || "yok"}; affiliate gelirde tutar hesaba geçen net)
 {"t":"yatirim","tur":"hisse|altin|btc","ad":"THYAO / gram altın / BTC","miktar":sayı,"alis":birim alış fiyatı,"guncel":birim güncel fiyat}  {"t":"yatirim_hedef","ad":"Ev","tutar":sayı,"biriken":sayı,"tarih":"YYYY-AA-GG"}  {"t":"yatirim_plan","aylik":sayı}
 {"t":"borc","ad":"…","tur":"Kart taksiti|İhtiyaç kredisi|…","odeme":"kart adı","taksit_sayisi":sayı,"taksit_tutari":sayı,"ilk_tarih":"YYYY-AA-GG"}  (ödenen taksitler kendiliğinden gidere düşer)
@@ -5922,9 +5927,10 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
       undo.push({ k:"sub", id:s.id, before:db.expenses.map(e => e.id) }); db.subs.push(s); lines.push(`Abonelik: ${s.name} · ${tl(s.amount)} · her ayın ${s.day}'i`); later.push(() => { applySubs(); }); }
     else if(["kitap","film","dizi"].includes(t) && clip(a.ad, 160)){ const kind = t === "kitap" ? "books" : t, x = blankItemFor(kind, clip(a.ad, 160)); x.id = id;
       const st = actField("st", a.durum, t); if(st) x.status = st; if(t === "kitap" && a.yazar) x.author = clip(a.yazar, 120); if(t !== "kitap" && a.yonetmen) x.director = clip(a.yonetmen, 120);
-      if(/^(19|20)\d\d$/.test(String(a.yil || ""))) x.year = String(a.yil); const pu = Math.round(+a.puan); if(pu >= 1 && pu <= 5) x.rating = pu;
+      if(/^(19|20)\d\d$/.test(String(a.yil || ""))) x.year = String(a.yil); const pu = Math.round(+String(a.puan ?? "").replace(",", ".") * 2) / 2; if(pu >= .5 && pu <= 10) x.rating = pu;
       const dup = (t === "kitap" ? db.books : db.media.filter(m => m.type === t)).find(m => normT(m.title) === normT(x.title) && (!x.year || !m.year || String(m.year) === String(x.year)));
-      if(dup){ skip.push(`${x.title} zaten rafında (${dup.status || ""})`); return; }
+      if(dup){ if(x.rating && dup.rating !== x.rating){ undo.push({ k:"set", c:t === "kitap" ? "books" : "media", id:dup.id, prev:dup.rating || 0, key:"rating" }); dup.rating = x.rating; dup.rSrc = "el"; lines.push(`${dup.title}: puan ${rTxt(x.rating)}/10`); if(typeof L === "object") L.pendingRebuild = true; }
+        else skip.push(`${x.title} zaten rafında (${dup.status || ""})`); return; }
       if(x.status === LIBST[t][1] && !x.started) x.started = today(); if(x.status === LIBST[t][2]) x.finished = today();
       if(t === "kitap") db.books.push(x); else db.media.push(x); undo.push({ k:"del", c:t === "kitap" ? "books" : "media", id }); if(typeof L === "object") L.pendingRebuild = true;
       lines.push(`${t === "kitap" ? "Kitap" : t === "film" ? "Film" : "Dizi"}: ${x.title} [${x.status}]`); }
@@ -6491,7 +6497,7 @@ const goalNow = () => (db.readingGoal && db.readingGoal.year === yearNow()) ? db
 
 function renderLibrary(){
   const cfg = LIBCFG[libKind]; if(libKind === "dizi") setTimeout(() => { if(typeof epPending === "function") epPending(); }, 1500);
-  if(libKind === "dizi" || libKind === "film") setTimeout(() => { if(typeof dirPending === "function") dirPending(); }, 2500);
+  if(libKind === "dizi" || libKind === "film") setTimeout(async () => { try { if(typeof metaRepair === "function") await metaRepair(); } catch(e){} if(typeof dirPending === "function") dirPending(); }, 2500);
   document.querySelectorAll("#libSeg button").forEach(b => b.classList.toggle("on", b.dataset.k === libKind));
   $("#libSearch").placeholder = cfg.ph;
   const all = libList(), yr = yearNow(), doneK = cfg.statuses[2][0], nowK = cfg.statuses[0][0];
@@ -6514,7 +6520,7 @@ function renderLibrary(){
 function renderFList(){
   const q = ($("#libSearch").value || "").trim().toLocaleLowerCase("tr-TR"), all = db.books.filter(b => !q || b.title.toLocaleLowerCase("tr-TR").includes(q) || (b.author||"").toLocaleLowerCase("tr-TR").includes(q));
   $("#fList").innerHTML = LIBCFG.books.statuses.map(([k, lbl]) => { const it = all.filter(b => b.status === k); if(!it.length) return "";
-    return `<h5>${lbl.toLocaleUpperCase("tr-TR")} · ${it.length}</h5>` + it.map(b => `<div class="li" data-id="${b.id}"><i style="background:${b.color || hashColor(b.title)}"></i><div>${esc(b.title)}<small>${esc(b.author || "")}${b.rating ? " · " + "★".repeat(b.rating) : ""}</small></div></div>`).join(""); }).join("") || `<h5>BULUNAMADI</h5>`;
+    return `<h5>${lbl.toLocaleUpperCase("tr-TR")} · ${it.length}</h5>` + it.map(b => `<div class="li" data-id="${b.id}"><i style="background:${b.color || hashColor(b.title)}"></i><div>${esc(b.title)}<small>${esc(b.author || "")}${b.rating ? " · ★ " + rTxt(b.rating) + "/10" : ""}</small></div></div>`).join(""); }).join("") || `<h5>BULUNAMADI</h5>`;
   $("#fList").querySelectorAll(".li").forEach(el => el.onclick = () => { const b = db.books.find(x => String(x.id) === el.dataset.id); if(!b) return; if(L.focus) closeCard(); const m = findMesh(b); if(m) focusItem(m); else openCard(b); });
 }
 
@@ -6522,6 +6528,8 @@ function renderFList(){
 function posterHTML(x){ const c = x.color || hashColor(x.title);
   return `<div class="pst${x.cover ? " has-img" : ""}" style="${x.cover ? `background-image:url('${esc(x.cover)}')` : `background:linear-gradient(155deg,${shade(c,.22)},${c} 55%,${shade(c,-.55)})`}"><span>${esc(x.title)}</span><small>${esc(x.year || "")}</small></div>`; }
 let mNewId = null, mGenre = "";
+const rTxt = r => String(Math.round(+r * 2) / 2).replace(".", ",");   // 7.5 → "7,5"
+const rStars = (r, cls) => { r = +r || 0; let h = ""; for(let n = 1; n <= 10; n++) h += `<span data-n="${n}" class="${r >= n ? "on" : r >= n - .5 ? "half" : ""}${cls ? " " + cls : ""}">★</span>`; return h; };
 const genresOf = x => (x.genre || "").split(",").map(g => g.trim()).filter(Boolean);
 let enrichBusy = false;
 const isRemote = u => /^https?:/i.test(u || "");
@@ -6535,10 +6543,14 @@ async function enrichMissing(){ // eksik tür/afiş bilgisini arka planda tamaml
   try { const isBook = db.books.includes(x), rem = isRemote(x.cover) ? x.cover : x.coverUrl;
     if(rem){ const d = await imgToData(rem); if(d){ x.cover = d; delete x.coverUrl; } }
     else if(isBook){ const r = (await olSearch(x.title + (x.author ? " " + x.author : ""))).find(r => r.coverId); if(r){ const d = await coverFromOL(r.coverId); if(d) x.cover = d; } delete x.needImg; }
-    else { const res = x.type === "dizi" ? await tvSearch(x.title).catch(() => []) : [];
-      const pool = res.length ? res : await wikiSearch(x.title, x.type);
+    else { const fm = x.type === "film" && netOk() ? await freeFilmMeta(x).catch(() => null) : null;
+      if(fm){ if(!x.year && fm.year) x.year = fm.year; ["director","genre","overview"].forEach(k => { if(fm[k] && !x[k]) x[k] = fm[k]; }); x.wd = fm.qid;
+        if(fm.img && !x.cover){ const d = await imgToData(fm.img); x.cover = d || fm.img; } }
+      const res = fm ? [] : x.type === "dizi" ? await tvSearch(x.title).catch(() => []) : [];
+      const pool = fm ? [] : res.length ? res : await wikiSearch(x.title, x.type);
       const norm = t => (t || "").toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü0-9]/g, "");
-      const r = pool.find(r => norm(r.title) === norm(x.title) && (!x.year || !r.year || String(r.year) === String(x.year))) || pool.find(r => norm(r.title) === norm(x.title));
+      const yOk = r => !x.year || (r.year && Math.abs(+r.year - +x.year) <= 1 && !metaWrong(r, x.year));   // yılı bilinen kayda yılı tutmayan sonucu yazma
+      const r = pool.find(r => norm(r.title) === norm(x.title) && yOk(r));
       if(r){ ["year","director","network","runtime","overview"].forEach(k => { if(r[k] && !x[k]) x[k] = r[k]; }); if(r.genre && !x.genre) x.genre = r.genre; if(r.tvmaze && !x.tvmaze) x.tvmaze = r.tvmaze;
         if(r.full && !x.cover){ const d = await imgToData(r.full); x.cover = d || r.full; } } }
     if(!isRemote(x.cover)) x.enriched = true; save(); if(!cardX){ if(libKind === "books") { L.pendingRebuild = true; } else if(libKind === x.type) renderMedia(); }
@@ -6551,7 +6563,7 @@ function renderMedia(){
   const vis = libList().filter(x => (!q || x.title.toLocaleLowerCase("tr-TR").includes(q)) && (!mGenre || genresOf(x).includes(mGenre)));
   const now = vis.filter(x => x.status === "izleniyor"), todo = vis.filter(x => x.status === "izlenecek"), done = vis.filter(x => x.status === "izlendi").sort((a,b) => (b.finished||"").localeCompare(a.finished||""));
   let d = 0; const dl = () => `animation-delay:${Math.min(240, (d++) * 18)}ms`;
-  const stz = x => x.rating ? `<span class="stz">${"★".repeat(x.rating)}</span>` : "";
+  const stz = x => x.rating ? `<span class="stz">★ ${rTxt(x.rating)}</span>` : "";
   const wide = x => `<div class="mc${x.id === mNewId ? " new" : ""}" data-id="${x.id}" style="${dl()}">${posterHTML(x)}<div class="mi"><b>${esc(x.title)}</b>
     ${isD ? `<div class="ep">S${x.season || 1} · B${x.episode || 0}<small>${x.seasonsTotal && x.seasonsTotal >= (x.season || 1) ? `${x.seasonsTotal} sezonluk` : "sezon · bölüm"}${x.network ? " · " + esc(x.network) : ""}</small></div>` : `<div class="ep" style="font-size:15px">${esc(x.year || "")}${x.genre ? " · " + esc(x.genre) : ""}</div>`}
     <div class="mbtns">${isD ? `<button class="pri" data-act="ep">+1 bölüm</button><button data-act="season">Yeni sezon</button>` : ""}<button data-act="done">✓ Bitti</button></div></div></div>`;
@@ -6919,7 +6931,7 @@ function renderCard(){
         : libKind === "dizi" ? `<div class="two"><div class="f"><label>Sezon</label><input type="number" min="1" data-k="season" value="${x.season??""}"></div><div class="f"><label>Bölüm</label><input type="number" min="0" data-k="episode" value="${x.episode??""}"></div></div>${epHtml(x)}` : ""}
         <div class="f"><label>Durum</label><div class="chips" id="cSt">${cfg.statuses.map(([k,v]) => `<button data-s="${k}" class="${x.status===k?"on":""}">${v}</button>`).join("")}</div></div>
         <div class="f"${isB ? "" : ' style="display:none"'}><label>Tür</label><div class="chips" id="cGe">${cfg.genres.map(gn => `<button data-g="${gn}" class="${x.genre===gn?"on":""}">${gn}</button>`).join("")}</div></div>
-        <div class="f"><label>Puan</label><div class="stars" id="cStars">${[1,2,3,4,5].map(n => `<span data-n="${n}" class="${(x.rating||0)>=n?"on":""}">★</span>`).join("")}</div></div>
+        <div class="f"><label>Puan</label><div class="stars s10" id="cStars">${rStars(x.rating)}<em class="rnum">${x.rating ? rTxt(x.rating) + "/10" : "–/10"}</em></div></div>
         <div class="f"${isB ? "" : ' style="display:none"'}><label>Renk</label><div class="dots" id="cDots">${CARD_COLORS.map(c => `<i data-c="${c}" style="background:${c}" class="${x.color===c?"on":""}"></i>`).join("")}</div></div>
       </div>
     </div>
@@ -6941,7 +6953,8 @@ function renderCard(){
     if(b.dataset.s === cfg.statuses[2][0]){ x.finished = x.finished || today(); if(isB && x.pages) x.page = x.pages; }
     if(b.dataset.s === cfg.statuses[0][0]) x.started = x.started || today(); persist(); renderCard(); });
   $("#cGe").querySelectorAll("button").forEach(b => b.onclick = () => { x.genre = x.genre === b.dataset.g ? "" : b.dataset.g; persist(); renderCard(); });
-  $("#cStars").querySelectorAll("span").forEach(s => s.onclick = () => { x.rating = +s.dataset.n; persist(); renderCard(); });
+  $("#cStars").querySelectorAll("span").forEach(s => s.onclick = ev => { const b = s.getBoundingClientRect(), v = +s.dataset.n - (ev.clientX && ev.clientX < b.left + b.width / 2 ? .5 : 0);
+    x.rating = x.rating === v ? 0 : v; x.rSrc = "el"; persist(); renderCard(); });
   $("#cDots").querySelectorAll("i").forEach(d => d.onclick = () => { x.color = d.dataset.c; persist(); renderCard(); });
   $("#cLesson").onclick = () => { const v = C.querySelector("[data-k=lesson]").value.trim(); if(!v) return; x.lesson = v; persist(); addSuggestion(v, `“${x.title}”dan ders`); $("#cLesson").textContent = "✓ Eklendi"; };
   $("#cCover").onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => shrinkImg(r.result, d => { x.cover = d; persist(); renderCard(); }); r.readAsDataURL(f); };
@@ -7023,6 +7036,40 @@ async function freeDirector(x){ const e = await wdFind(x); if(!e) return "";
   let ids = wdIds(e, "P57"); if(!ids.length && x.type === "dizi") ids = wdIds(e, "P170"); if(!ids.length) return "";
   const P = (await fWiki(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=labels&languages=tr|en&ids=${ids.slice(0, 3).join("|")}`)).entities || {};
   return ids.slice(0, 3).map(id => wdLabel(P[id])).filter(Boolean).join(", ").slice(0, 120); }
+const WD_GENRE = [[/aksiyon|action|dövüş|martial/,"Aksiyon"],[/gerilim|thriller|neo-noir|kara film|film noir/,"Gerilim"],[/suç|crime|gangster|soygun|heist/,"Suç"],[/dram|drama/,"Dram"],[/komedi|comedy/,"Komedi"],
+  [/bilim ?kurgu|science fiction/,"Bilim kurgu"],[/korku|horror/,"Korku"],[/animasyon|animat/,"Animasyon"],[/belgesel|documentary/,"Belgesel"],[/romanti|romance/,"Romantik"],[/fantastik|fantasy/,"Fantastik"],
+  [/macera|adventure|swashbuckler/,"Macera"],[/savaş|war film/,"Savaş"],[/tarih|historical|period/,"Tarih"],[/biyografi|biograph/,"Biyografi"],[/müzik|musical/,"Müzik"],[/gizem|mystery/,"Gizem"]];
+async function freeFilmMeta(x){ const e = await wdFind(x); if(!e) return null;
+  const out = { qid:e.id, year:wdYear(e), director:"", genre:"", overview:"", img:"" }, sl = e.sitelinks || {};
+  const gI = wdIds(e, "P136").slice(0, 6), dI = (wdIds(e, "P57").length ? wdIds(e, "P57") : x.type === "dizi" ? wdIds(e, "P170") : []).slice(0, 3);
+  if(gI.length || dI.length) try { const P = (await fWiki(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=labels&languages=tr|en&ids=${gI.concat(dI).join("|")}`)).entities || {};
+    out.director = dI.map(id => wdLabel(P[id])).filter(Boolean).join(", ").slice(0, 120);
+    const lab = gI.map(id => P[id] && Object.values(P[id].labels || {}).map(l => l.value).join(" ").toLocaleLowerCase("tr-TR")).join(" | ");
+    out.genre = [...new Set(WD_GENRE.filter(([re]) => re.test(lab)).map(g => g[1]))].slice(0, 3).join(", "); } catch(err){}
+  for(const [w, t] of [["tr", sl.trwiki && sl.trwiki.title], ["en", sl.enwiki && sl.enwiki.title]]){ if(!t || (out.overview && out.img)) continue;
+    try { const j = await fWiki(`https://${w}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&titles=${encodeURIComponent(t)}&prop=extracts|pageimages&exintro=1&explaintext=1&exsentences=2&piprop=thumbnail&pithumbsize=500&pilicense=any`);
+      const p = Object.values((j.query && j.query.pages) || {})[0] || {}; if(!out.overview && p.extract) out.overview = String(p.extract).replace(/\s+/g, " ").trim().slice(0, 600);
+      if(!out.img && p.thumbnail && p.thumbnail.source) out.img = p.thumbnail.source;
+      if(!out.genre && w === "tr" && p.extract){ const low = p.extract.slice(0, 220).toLocaleLowerCase("tr-TR"); out.genre = [...new Set(WIKI_GENRES.filter(([k]) => low.includes(k)).map(g => g[1]))].slice(0, 3).join(", "); } } catch(err){} }
+  return out; }
+/* açıklamada başka bir yıl geçiyorsa (ör. 2011 filmine 1998 yapımının yazısı) bilgi başka filmden gelmiş demektir */
+const ovYear = t => { const m = String(t || "").slice(0, 200).match(/\b(19[0-9]{2}|20[0-9]{2})\b/); return m ? +m[1] : 0; };
+const metaWrong = (x, y) => { const v = ovYear(x.overview); return !!(v && y && Math.abs(v - +y) > 1); };
+/* görselden ya da otomatik doldurulmuş filmleri bir kez denetle: yanlış filmden gelen afiş/açıklama/türü düzelt, eksikleri tamamla. Elle yazılan alanlara dokunmaz. */
+let metaFixRun = false;
+async function metaRepair(){ if(metaFixRun || !netOk() || !navigator.onLine || typeof ocrRun !== "function") return;   // yalnız kendi uygulamasında (Claude sayfası dış internete çıkamaz) metaFixRun = true;
+  try { const L4 = db.media.filter(m => m.type === "film" && m.title && !m.wd && (m.metaTry || 0) < 2 && (/Görselden/.test(m.src || "") || m.enriched || !m.cover)).slice(0, 12);
+    for(const x of L4){ x.metaTry = (x.metaTry || 0) + 1; let fm = null; try { fm = await freeFilmMeta(x); } catch(e){}
+      if(!fm){ save(); continue; }
+      const y = x.year || fm.year, bad = metaWrong(x, fm.year || y);
+      if(!x.year && fm.year) x.year = fm.year;
+      if(bad || !x.overview){ if(fm.overview) x.overview = fm.overview; else if(bad) delete x.overview; }
+      if(bad || !x.genre){ if(fm.genre) x.genre = fm.genre; }
+      if(!x.director && fm.director) x.director = fm.director;
+      if((bad || !x.cover) && fm.img){ const d = await imgToData(fm.img); x.cover = d || fm.img; } else if(bad && !fm.img) delete x.cover;
+      x.wd = fm.qid; x.enriched = true; save();
+      if(cardX === x) renderCard(); else if(typeof renderLibrary === "function" && libKind === "film") renderLibrary(); }
+  } finally { metaFixRun = false; } }
 async function tvFind(x){ if(x.tvmaze) try { return await fJSON(`https://api.tvmaze.com/shows/${x.tvmaze}?embed=episodes`); } catch(e){}
   const L = await fJSON(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(x.title)}`), tn = fNorm(x.title);
   const C = (L || []).map(r => r.show).filter(s => fNorm(s.name) === tn || (s.akas || []).some(a => fNorm(a.name) === tn));
@@ -8578,7 +8625,7 @@ async function imgFixTitle(it){ if(!navigator.onLine) return; const kind = it.ki
   for(const host of ["tr", "en"]){ try {
     const q = it.title + (kind === "kitap" ? "" : " " + (host === "tr" ? kind : kind === "dizi" ? "TV series" : "film"));
     const j = await fWiki(`https://${host}.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=6&srsearch=${encodeURIComponent(q)}`, 350); const c = ((j.query && j.query.search) || []).map(x => x.title.replace(/\s*\([^)]*\)$/, ""));
-    let best = null, bs = 0; c.forEach(t => { const v = simT(t, it.title); if(v > bs){ bs = v; best = t; } });
+    const dg = t => (String(t).match(/\d+/g) || []).join(","); let best = null, bs = 0; c.filter(t => dg(t) === dg(it.title)).forEach(t => { const v = simT(t, it.title); if(v > bs){ bs = v; best = t; } });
     if(bs === 1){ if(best.toLocaleLowerCase("tr-TR") !== it.title.toLocaleLowerCase("tr-TR")){ it.ocr = it.title; it.title = best; it.fixed = true; } return; }   // yalnız harf işareti farkı (Kleöpatra → Kleopatra)
     if(best && bs >= .8){ it.ocr = it.title; it.title = best; it.fixed = true; return; } } catch(e){} } }
 function imgBox(h, t){ const B = $("#impBox"); $("#imp").classList.add("on"); B.innerHTML = `<h3>${esc(h)}</h3><p class="muted">${esc(t)}</p>`; }
@@ -8597,15 +8644,23 @@ async function imgImport(files, hint){ files = [...files].filter(f => /^image\//
   imgBox("Adlar Vikipedi'de doğrulanıyor…", all.length + " kayıt"); await Promise.all(all.map(it => imgFixTitle(it)));
   imgPreview(all, want); return all; }
 function imgStatus(kind, want, it){ const S = kind === "books" ? LIBST.kitap : LIBST[kind]; return want === "plan" ? S[0] : want === "done" || it.r10 ? S[2] : S[0]; }
-function imgDup(it){ const L = it.kind === "books" ? db.books : db.media.filter(m => m.type === it.kind); return L.find(x => normT(x.title) === normT(it.title) || simT(x.title, it.title) > .92); }
+function imgDup(it){ const L = it.kind === "books" ? db.books : db.media.filter(m => m.type === it.kind), a = normT(it.title);
+  return L.find(x => normT(x.title) === a || simT(x.title, it.title) > .92)
+    || L.find(x => /Görselden/.test(x.src || "") && it.year && String(x.year) === String(it.year) && normT(x.title).length >= 3 && a.startsWith(normT(x.title)) && /^\d+$/.test(a.slice(normT(x.title).length))); }   // eski içe aktarmada sayısı düşmüş ad: "Dune" ↔ "Dune 2"
+/* aynı görsel yeniden eklenince: elle değiştirilmemiş puanı görseldeki asıl değere, sayısı düşmüş adı doğrusuna çek */
+function imgUpd(x, it){ const u = [];
+  if(it.r10 && x.rating !== it.r10 && x.rSrc !== "el" && (!x.rating || x.rSrc === "img" || (/Görselden/.test(x.src || "") && Math.abs(x.rating - Math.max(2, Math.min(10, Math.round(it.r10 / 2) * 2))) < .01))) u.push("puan");
+  if(/Görselden/.test(x.src || "") && normT(x.title) !== normT(it.title) && normT(it.title).startsWith(normT(x.title)) && /^\d+$/.test(normT(it.title).slice(normT(x.title).length))) u.push("ad");
+  if(it.year && /^\d{4}$/.test(it.year) && !x.year) u.push("yıl");
+  return u; }
 function imgPreview(items, want){ const B = $("#impBox"); $("#imp").classList.add("on");
-  items.forEach(it => { it.on = !imgDup(it); it.st = imgStatus(it.kind, want, it); });
+  items.forEach(it => { const d = imgDup(it); it.on = !d || imgUpd(d, it).length > 0; it.st = imgStatus(it.kind, want, it); });
   const draw = () => { B.innerHTML = `<h3>Görselde ${items.length} kayıt buldum</h3><div class="muted">Adları kontrol et, gerekirse düzelt. İşaretliler eklenecek.</div>
     <div class="imgrows">${items.map((it, i) => { const d = imgDup(it); return `<div class="rw"><input type="checkbox" data-i="${i}" ${it.on ? "checked" : ""}><div style="flex:1;min-width:0">
       <div class="imgrow"><input data-t="${i}" value="${esc(it.title)}"><input data-y="${i}" value="${esc(it.year || "")}" placeholder="yıl" inputmode="numeric" style="width:64px">
       <select data-k="${i}">${[["film","Film"],["dizi","Dizi"],["books","Kitap"]].map(([v,l]) => `<option value="${v}" ${it.kind === v ? "selected" : ""}>${l}</option>`).join("")}</select>
       <select data-s="${i}">${(it.kind === "books" ? LIBST.kitap : LIBST[it.kind]).map(v => `<option ${it.st === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-      <small class="muted">${[it.r10 ? `Puan ${String(it.r10).replace(".", ",")}/10 → ${"★".repeat(Math.max(1, Math.round(it.r10 / 2)))}` : "", it.fixed ? `Vikipedi'ye göre düzeltildi (okunan: ${esc(it.ocr)})` : "", d ? "<b>Rafında zaten var</b>" : ""].filter(Boolean).join(" · ")}</small></div></div>`; }).join("")}</div>
+      <small class="muted">${[it.r10 ? `Puan ★ ${rTxt(it.r10)}/10` : "", it.fixed ? `Vikipedi'ye göre düzeltildi (okunan: ${esc(it.ocr)})` : "", d ? (imgUpd(d, it).length ? `<b>Rafında var: ${imgUpd(d, it).join(", ")} güncellenecek</b>` : "<b>Rafında zaten var</b>") : ""].filter(Boolean).join(" · ")}</small></div></div>`; }).join("")}</div>
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="impNo">Vazgeç</button><button class="primary" id="impGo">${items.filter(x => x.on).length} kaydı ekle</button></div>`;
     B.querySelectorAll("[data-i]").forEach(c => c.onchange = () => { items[c.dataset.i].on = c.checked; B.querySelector("#impGo").textContent = items.filter(x => x.on).length + " kaydı ekle"; });
     B.querySelectorAll("[data-t]").forEach(c => c.oninput = () => { items[c.dataset.t].title = c.value; items[c.dataset.t].fixed = false; });
@@ -8615,13 +8670,20 @@ function imgPreview(items, want){ const B = $("#impBox"); $("#imp").classList.ad
     B.querySelector("#impNo").onclick = () => $("#imp").classList.remove("on");
     B.querySelector("#impGo").onclick = () => imgAdd(items.filter(x => x.on && x.title.trim())); };
   draw(); }
-function imgAdd(items){ if(!items.length) return []; const added = [];
-  items.forEach((it, n) => { const x = blankItemFor(it.kind, it.title.trim().slice(0, 160)); x.id = uid() + n; x.status = it.st; if(/^\d{4}$/.test(it.year || "")) x.year = it.year;
-    if(it.r10) x.rating = Math.max(1, Math.min(5, Math.round(it.r10 / 2))); x.src = "Görselden eklendi."; (it.kind === "books" ? db.books : db.media).push(x); added.push(x); });
+function imgAdd(items){ if(!items.length) return []; const added = [], upd = [], undo = [];
+  items.forEach((it, n) => { const d = imgDup(it);
+    if(d){ const U = imgUpd(d, it), c = it.kind === "books" ? "books" : "media"; if(!U.length) return;
+      if(U.includes("puan")){ undo.push({ k:"set", c, id:d.id, prev:d.rating || 0, key:"rating" }, { k:"set", c, id:d.id, prev:d.rSrc, key:"rSrc" }); d.rating = Math.round(it.r10 * 2) / 2; d.rSrc = "img"; }
+      if(U.includes("ad")){ undo.push({ k:"set", c, id:d.id, prev:d.title, key:"title" }); d.title = it.title.trim().slice(0, 160); }
+      if(U.includes("yıl")){ undo.push({ k:"set", c, id:d.id, prev:d.year || "", key:"year" }); d.year = it.year; }
+      upd.push(`${d.title}: ${U.join(", ")} güncellendi${U.includes("puan") ? ` (★ ${rTxt(d.rating)}/10)` : ""}`); return; }
+    const x = blankItemFor(it.kind, it.title.trim().slice(0, 160)); x.id = uid() + n; x.status = it.st; if(/^\d{4}$/.test(it.year || "")) x.year = it.year;
+    if(it.r10){ x.rating = Math.round(it.r10 * 2) / 2; x.rSrc = "img"; } x.src = "Görselden eklendi."; (it.kind === "books" ? db.books : db.media).push(x); added.push(x); });
+  if(!added.length && !upd.length){ $("#imp").classList.remove("on"); return []; }
   if(typeof L === "object") L.pendingRebuild = true;
-  chatAutoEnd(); db.chat.push({ adv:currentAdv, saved:added.map(x => `${x.type === "dizi" ? "Dizi" : x.type === "film" ? "Film" : "Kitap"}: ${x.title}${x.year ? " (" + x.year + ")" : ""} [${x.status}]`), skip:[], undo:added.map(x => ({ k:"del", c:x.type ? "media" : "books", id:x.id })), ai:false, text:"" });
+  chatAutoEnd(); db.chat.push({ adv:currentAdv, saved:added.map(x => `${x.type === "dizi" ? "Dizi" : x.type === "film" ? "Film" : "Kitap"}: ${x.title}${x.year ? " (" + x.year + ")" : ""} [${x.status}]${x.rating ? " ★ " + rTxt(x.rating) + "/10" : ""}`).concat(upd), skip:[], undo:added.map(x => ({ k:"del", c:x.type ? "media" : "books", id:x.id })).concat(undo), ai:false, text:"" });
   db.chatLast = Date.now(); save(); renderAll(); renderChat(); $("#imp").classList.remove("on");
-  setTimeout(() => { try { enrichMissing(); } catch(e){} try { if(typeof dirPending === "function") dirPending(); } catch(e){} }, 500); return added; }
+  setTimeout(async () => { try { await metaRepair(); } catch(e){} try { enrichMissing(); } catch(e){} try { if(typeof dirPending === "function") dirPending(); } catch(e){} }, 500); return added; }
 function ocrRate(W, items){ // "★7.0", "*70", "#80" gibi kart puanları: kartın sol üstündeki sayı (10 üzerinden)
   const R = W.filter(z => /^[*★#xX]?\s?([0-9])[.,]?([0-9])$/.test(z.t.trim()));
   items.forEach(it => { if(!it.box) return; const c = R.filter(z => z.x >= it.box.x0 && z.x <= it.box.x0 + (it.box.x1 - it.box.x0) * .5 && z.y < it.box.top && z.y > it.box.top - it.box.colH);
@@ -8690,11 +8752,11 @@ function kTitles(t, kind){ const q = [...t.matchAll(/["“”«»'‘’]([^"“
   return name && name.length >= 2 ? name.split(/\s*,\s*|\s+ve\s+(?=[A-ZÇĞİÖŞÜ0-9"])/).filter(Boolean) : []; }
 function kMediaActs(t, kind){ const s = KL(t), st = kMediaStatus(kind, s), out = [], T = kTitles(t, kind);
   let gp = null; if(T.length === 1){ const m = s.match(/(\d+(?:[.,]\d)?)\s*\/\s*(10|5)\b/) || s.match(/puan(?:ım|ı|i)?\s*[:=]?\s*(\d+(?:[.,]\d)?)/) || s.match(/(\d+(?:[.,]\d)?)\s*puan/);
-    if(m){ const v = +m[1].replace(",", "."), base = m[2] ? +m[2] : v > 5 ? 10 : 5; if(v > 0 && v <= base) gp = base === 10 ? v / 2 : v; } }
+    if(m){ const v = +m[1].replace(",", "."), base = m[2] ? +m[2] : 10; if(v > 0 && v <= base) gp = base === 5 ? v * 2 : v; } }
   for(let n of T){ let yil = "", puan = gp; n = n.replace(/\s*\((\d{4})\)\s*|\s+(\d{4})$/, (m, a, b) => { yil = a || b; return ""; }).trim();
-    n = n.replace(/\s*[-–·,]?\s*(?:puan[ıi]?m?\s*[:=]?\s*)?(\d+(?:[.,]\d)?)\s*\/\s*(10|5)\s*$/i, (m, a, b) => { puan = +a.replace(",", ".") / (+b === 10 ? 2 : 1); return ""; }).replace(/\s*puan[ıi]?m?\s*[:=]?\s*(\d+(?:[.,]\d)?)\s*$/i, (m, a) => { const v = +a.replace(",", "."); puan = v > 5 ? v / 2 : v; return ""; }).trim();
+    n = n.replace(/\s*[-–·,]?\s*(?:puan[ıi]?m?\s*[:=]?\s*)?(\d+(?:[.,]\d)?)\s*\/\s*(10|5)\s*$/i, (m, a, b) => { puan = +a.replace(",", ".") * (+b === 5 ? 2 : 1); return ""; }).replace(/\s*puan[ıi]?m?\s*[:=]?\s*(\d+(?:[.,]\d)?)\s*$/i, (m, a) => { puan = +a.replace(",", "."); return ""; }).trim();
     n = n.replace(/^["'“]|["'”]$/g, "").replace(/\s+(filmi|dizisi|kitabı)$/i, "").replace(/\s*\d+(?:[.,]\d)?\s*\/\s*(?:10|5)\s*$/, "").trim(); if(n.length < 2 || n.length > 160 || /^\d+\s*(tane|adet|kaç)?$/i.test(n) || /^(bir|birkaç|bu|şu|o|yeni|güzel|iyi)$/i.test(n)) continue;
-    const a = { t:kind, ad:n, durum:st }; if(yil) a.yil = yil; if(puan) a.puan = Math.max(1, Math.min(5, Math.round(puan))); out.push(a); }
+    const a = { t:kind, ad:n, durum:st }; if(yil) a.yil = yil; if(puan) a.puan = Math.max(.5, Math.min(10, Math.round(puan * 2) / 2)); out.push(a); }
   return out; }
 function kEpisode(t){ const s = KL(t); let m = s.match(/(\d{1,2})\s*\.?\s*sezon(?:un|unun)?\s*(?:(\d{1,3})\s*\.?\s*bölüm|(?:u|ü|unu|ünü)?\s*(bitirdim|bitti|tamamladım))/) || s.match(/\bs(\d{1,2})\s*[ex·]\s*(\d{1,3})\b/) || s.match(/\b(\d{1,2})x(\d{1,3})\b/);
   if(!m) return null; const ad = t.slice(0, s.indexOf(m[0])).replace(/(?:'?(?:nın|nin|nun|nün|ın|in|un|ün|ında|inde|unda|ünde|da|de))?\s*$/i, "").replace(/\b(dizisi(?:nin|nde)?|bugün|dün|az önce)\b/gi, "").trim().replace(/^["'“]|["'”]$/g, "");
@@ -8969,6 +9031,17 @@ async function sPull(){ const ref = await gh("/git/ref/heads/main", { headers:SY
   Object.keys(B).forEach(id => { if(!(id in R)) ch.push([id, null, undefined]); });
   if(SY.base.join && !Object.keys(R).length) delete SY.base.join;   // depoda kayıt yoksa bu cihazdakini silme, gönder
   SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join; SY.base.head = head; SY.base.tree = com.tree.sha; sSaveBase(); return true; }
+/* içe aktarma birleştirir: gelen kayıtlar + bu cihazda olup gelende olmayanlar (aynı kimlik ya da aynı ad/tür ise iki kez eklenmez). Ayarlar gibi tek değerlerde gelen kazanır. */
+function sJoinImport(L, d){ const nt = t => String(t || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]/g, "");
+  Object.keys(L || {}).forEach(k => { const a = L[k];
+    if(!(k in d)){ d[k] = a; return; }
+    if(!Array.isArray(a) || !Array.isArray(d[k])) return;
+    const ids = new Set(d[k].filter(y => y && typeof y === "object" && y.id != null).map(y => String(y.id))), js = new Set(d[k].map(y => JSON.stringify(y)));
+    const sig = y => y && typeof y === "object" && (k === "media" || k === "books") ? (y.type || "kitap") + "|" + nt(y.title) + "|" + (y.year || "") : null;
+    a.forEach(y => { if(y && typeof y === "object"){ if(y.sample) return; if(y.id != null && ids.has(String(y.id))) return;
+        const g = sig(y); if(g && d[k].some(z => sig(z) === g || (sig(z) || "").split("|").slice(0, 2).join("|") === g.split("|").slice(0, 2).join("|") && (!z.year || !y.year))) return; }
+      if(js.has(JSON.stringify(y))) return; d[k].push(y); }); });
+  return d; }
 function sMerge(ch){ if(!ch.length) return false; const L = cDocs(db), next = { ...L }, B = SY.base.docs, keys = new Set();
   ch.forEach(([id, sha, nw]) => { const old = B[id] ? B[id].j : undefined, lj = L[id];
     if(lj === nw){ } else if(lj === old || SY.joining){ if(nw === undefined) delete next[id]; else next[id] = nw; }   // bu cihazda değişiklik yok: geleni al
@@ -9019,15 +9092,16 @@ function sPanel(){ let P = document.getElementById("sPanel"); if(P) P.remove(); 
       <label id="spPass2L" hidden>Şifre tekrar (ilk kurulum) <input id="spPass2" type="password" autocomplete="new-password"></label>
       <p class="muted">Şifreni unutursan eşitlenen kayıtlar açılamaz; bir yere yaz. Şifre ve anahtar yalnız bu cihazda saklanır.</p>
       <div class="sprow"><button id="spGo" class="primary">Bağlan</button><button id="spLocal" class="ghost">Şimdilik yalnız bu cihazda</button></div>`}
-    <hr><div class="sprow"><label class="btn">📂 Kayıt dosyasını içe aktar<input type="file" id="spImp" accept=".json,application/json" hidden></label><button id="spPaste" class="ghost">📋 Yapıştırarak aktar</button><button id="spExp" class="ghost">⬇ Yedek indir</button></div>
+    <hr><div class="sprow"><label class="btn">📂 Kayıt dosyasını içe aktar<input type="file" id="spImp" accept=".json,application/json" hidden></label><button id="spPaste" class="ghost">📋 Yapıştırarak aktar (birleştirir)</button><button id="spExp" class="ghost">⬇ Yedek indir</button></div>
     <div id="spPasteBox" hidden><textarea id="spPasteTa" placeholder="Eski MERKEZ'de Ayarlar → 📦 Yeni MERKEZ'e taşı → Kopyala; sonra buraya yapıştır (⌘V)" style="width:100%;height:110px;font:12px ui-monospace,monospace"></textarea><div class="sprow"><button id="spPasteGo" class="primary">İçe aktar</button></div></div>
     <div id="spM" class="muted"></div></div>`;
   document.body.appendChild(P); const M = t => P.querySelector("#spM").textContent = t;
   P.querySelector(".spclose").onclick = () => P.remove();
   P.querySelector("#spExp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type:"application/json" })); a.download = "merkez-yedek-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   const imp = d => { if(!d || typeof d !== "object" || !d.jobs) throw new Error("Bunda MERKEZ kayıtları yok");
-      if(realLocal && !confirm("Bu cihazdaki kayıtların yerine bunlar konsun mu? (Önce \"Yedek indir\" ile yedek alabilirsin.)")) return;
-      db = migrate(d); save(); renderAll(); M("✓ İçe aktarıldı: " + (db.expenses || []).length + " gider, " + (db.media || []).length + " film/dizi, " + (db.books || []).length + " kitap, " + (db.tasks || []).length + " yapılacak."); if(SY.cfg) sSync(); };
+      if(realLocal && !confirm("Gelen kayıtlar bu cihazdakilerle birleştirilsin mi? Bu cihazdaki kayıtlar silinmez.")) return;
+      const n0 = { m:(db.media || []).length, b:(db.books || []).length }; db = sJoinImport(db, migrate(d)); save(); renderAll();
+      M("✓ İçe aktarıldı ve birleştirildi: " + (db.jobs || []).filter(j => !j.sample).length + " iş, " + (db.goals || []).filter(g => !g.sample).length + " hedef, " + (db.expenses || []).length + " gider, " + (db.media || []).length + " film/dizi, " + (db.books || []).length + " kitap, " + (db.tasks || []).length + " yapılacak."); if(SY.cfg) sSync(); };
   P.querySelector("#spImp").onchange = async e => { const f = e.target.files[0]; if(!f) return; try { imp(JSON.parse(await f.text())); } catch(err){ M("Olmadı: " + err.message); } };
   P.querySelector("#spPaste").onclick = () => { const b = P.querySelector("#spPasteBox"); b.hidden = !b.hidden; if(!b.hidden) P.querySelector("#spPasteTa").focus(); };
   P.querySelector("#spPasteGo").onclick = () => { const t = P.querySelector("#spPasteTa").value.trim(); if(!t) return M("Önce yapıştır.");
