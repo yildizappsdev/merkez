@@ -6990,6 +6990,8 @@ function epBind(x){ const C = $("#cCard"), redraw = () => { save(); L.pendingReb
 async function fJSON(u){ const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); try { const r = await fetch(u, { signal:c.signal }); if(!r.ok) throw new Error("http " + r.status); return await r.json(); } finally { clearTimeout(t); } }
 const fNorm = t => String(t || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/&/g, "ve").replace(/[^a-z0-9]/g, "");
 const WD_FILM = ["Q11424","Q24869","Q506240","Q202866","Q226730","Q1257444","Q93204","Q645928","Q20650540","Q17517379"], WD_DIZI = ["Q5398426","Q1259759","Q526877","Q63952888","Q21191270","Q117467246","Q581714","Q24856","Q15416"];
+const wdYears = e => [...new Set(((e.claims && e.claims.P577) || []).concat((e.claims && e.claims.P580) || []).map(z => z.mainsnak && z.mainsnak.datavalue && +String(z.mainsnak.datavalue.value.time || "").slice(1, 5)).filter(Boolean))];
+const wdYearOk = (e, y, tol) => wdYears(e).some(v => Math.abs(v - +y) <= tol);
 const wdYear = e => { const c = e.claims && (e.claims.P577 || e.claims.P580) || []; const y = c.map(z => z.mainsnak && z.mainsnak.datavalue && String(z.mainsnak.datavalue.value.time || "").slice(1, 5)).filter(Boolean).sort(); return y[0] || ""; };
 const wdIds = (e, p) => ((e.claims && e.claims[p]) || []).map(z => z.mainsnak && z.mainsnak.datavalue && z.mainsnak.datavalue.value && z.mainsnak.datavalue.value.id).filter(Boolean);
 const wdLabel = e => e && e.labels && ((e.labels.tr || e.labels.en || Object.values(e.labels)[0] || {}).value) || "";
@@ -7007,11 +7009,11 @@ async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, id
       Object.values((j.query && j.query.pages) || {}).sort((a,b) => a.index - b.index).forEach(p => { const id = p.pageprops && p.pageprops.wikibase_item; if(id && !ids.includes(id)) ids.push(id); }); } catch(e){}
     if(!ids.length) continue;
     const E = (await fWiki(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|labels|aliases|sitelinks&languages=tr|en&ids=${ids.slice(0, 12).join("|")}`)).entities || {};
-    const C = Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && near(e)), Y = x.year ? C.filter(e => Math.abs(+wdYear(e) - +x.year) <= 1) : C;
+    const C = Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && near(e)), Y = x.year ? C.filter(e => wdYearOk(e, x.year, 1)) : C;
     const pick = L => L.length === 1 ? L[0] : L.filter(exact).length === 1 ? L.filter(exact)[0] : null;
     let r = x.year ? pick(Y) : (C.filter(exact).length === 1 ? C.filter(exact)[0] : null);
     if(!r && x.year){ const w0 = fNorm(String(x.title).split(/[\s:]+/)[0]);   // devam filmi: "Dune 2" ↔ "Dune: Part Two"; aynı yıl, aynı tür, adı aynı kelimeyle başlayan TEK aday
-      const Z = w0.length >= 3 ? Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && Math.abs(+wdYear(e) - +x.year) <= 0 && names(e).some(n => fNorm(n).startsWith(w0))) : []; if(Z.length === 1) r = Z[0]; }
+      const Z = w0.length >= 3 ? Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && wdYearOk(e, x.year, 0) && names(e).some(n => fNorm(n).startsWith(w0))) : []; if(Z.length === 1) r = Z[0]; }
     if(r) return r; }
   return null; }   // birden çok aday ya da hiç: uydurmamak için boş
 async function freeDirector(x){ const e = await wdFind(x); if(!e) return "";
