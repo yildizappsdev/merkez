@@ -7004,9 +7004,12 @@ async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, id
   const names = e => [wdLabel(e), ...Object.values(e.labels || {}).map(l => l.value), ...Object.values(e.aliases || {}).flat().map(a => a.value), ...Object.values(e.sitelinks || {}).map(s => String(s.title || "").replace(/\s*\([^)]*\)$/, ""))];
   const near = e => names(e).some(n => { const a = fNorm(n); return a === tn || (a.length > 5 && tn.length > 5 && (simT(a, tn) >= .88 || (a.startsWith(tn) || tn.startsWith(a)) && Math.min(a.length, tn.length) / Math.max(a.length, tn.length) > .7)); });
   const exact = e => names(e).some(n => fNorm(n) === tn);
-  for(const [lang, q] of [["tr", x.title + " " + (x.year || "") + " " + word], ["en", x.title + " " + (x.year || "") + " " + (x.type === "dizi" ? "TV series" : "film")]]){
-    try { const j = await fWiki(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=6&prop=pageprops&ppprop=wikibase_item&gsrsearch=${encodeURIComponent(q.replace(/\s+/g, " ").trim())}`);
-      Object.values((j.query && j.query.pages) || {}).sort((a,b) => a.index - b.index).forEach(p => { const id = p.pageprops && p.pageprops.wikibase_item; if(id && !ids.includes(id)) ids.push(id); }); } catch(e){}
+  const short = String(x.title).replace(/[:\-–].*$/, "").trim(), words = String(x.title).split(/\s+/);
+  for(const [lang, Q] of [["tr", [x.title + " " + (x.year || "") + " " + word, x.title, words.length > 3 ? words.slice(0, 3).join(" ") + " " + word : "", short !== x.title ? short + " " + word : ""]], ["en", [x.title + " " + (x.year || "") + " " + (x.type === "dizi" ? "TV series" : "film"), x.title]]]){
+    for(const q of Q.filter(Boolean)){ let got = 0;
+      try { const j = await fWiki(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=6&prop=pageprops&ppprop=wikibase_item&gsrsearch=${encodeURIComponent(q.replace(/\s+/g, " ").trim())}`);
+        Object.values((j.query && j.query.pages) || {}).sort((a,b) => a.index - b.index).forEach(p => { const id = p.pageprops && p.pageprops.wikibase_item; if(id){ got++; if(!ids.includes(id)) ids.push(id); } }); } catch(e){}
+      if(got) break; }
     if(!ids.length) continue;
     const E = (await fWiki(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=claims|labels|aliases|sitelinks&languages=tr|en&ids=${ids.slice(0, 12).join("|")}`)).entities || {};
     const C = Object.values(E).filter(e => wdIds(e, "P31").some(q => want.includes(q)) && near(e)), Y = x.year ? C.filter(e => wdYearOk(e, x.year, 1)) : C;
