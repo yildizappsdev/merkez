@@ -9,15 +9,15 @@
 <title>MERKEZ</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png?v=2"><link rel="icon" href="icon-192.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MERKEZ">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0c0a09">
 <style>
 :root{
-  --bg:#0d1117; --card:#151b23; --card2:#1b232d; --line:rgba(255,255,255,.07);
-  --cyan:#5cc8d8; --cyan2:#a6e1ea; --gold:#e8b66a; --text:#e6edf3; --dim:#a9b5c1; --ok:#6fd3a0; --bad:#ef8a8a;
+  --bg:#0c0a09; --card:#171312; --card2:#211b19; --line:rgba(255,240,230,.07); --hdr:rgba(12,10,9,.92);
+  --cyan:#c4493d; --cyan2:#e3968b; --acc:196,73,61; --glow:#231816; --onacc:#fff; --gold:#e8b66a; --text:#efe9e5; --dim:#b5aaa4; --ok:#6fd3a0; --bad:#ef8a8a;
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:15px;line-height:1.5}
-body{background:radial-gradient(1200px 700px at 50% -10%,#16232e 0%,var(--bg) 70%) fixed}
+body{background:radial-gradient(1200px 700px at 50% -10%,var(--glow) 0%,var(--bg) 70%) fixed}
 header{display:flex;align-items:center;gap:24px;padding:18px 32px}
 .brand{font-weight:600;letter-spacing:.3em;font-size:14px;color:var(--cyan)}
 nav{display:flex;gap:4px;margin:0 auto;background:var(--card);padding:4px;border-radius:999px}
@@ -39,7 +39,7 @@ button,.btn{background:var(--card2);color:var(--text);border:none;border-radius:
 button:hover{background:#243040}
 button.small{padding:3px 9px;font-size:12px;border-radius:8px;color:var(--dim)}
 input,textarea,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;width:100%}
-input:focus{outline:none;border-color:rgba(92,200,216,.5)}
+input:focus{outline:none;border-color:rgba(var(--acc),.5)}
 .row{display:flex;gap:8px;align-items:center}
 .muted{color:var(--dim);font-size:13px}
 .tag{display:inline-block;font-size:10px;padding:0 6px;border:1px solid var(--gold);color:var(--gold);border-radius:4px;margin-left:6px;letter-spacing:.08em;vertical-align:middle}
@@ -64,12 +64,12 @@ input:focus{outline:none;border-color:rgba(92,200,216,.5)}
 .msg:last-child{animation:fadeIn .35s ease}
 .msg.me{align-self:flex-end;background:#1f3440;border-bottom-right-radius:4px}
 .msg.ai{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
-.msg.team{border:1px solid rgba(92,200,216,.35)}
+.msg.team{border:1px solid rgba(var(--acc),.35)}
 .msg .who{font-size:11px;margin-bottom:4px;opacity:.9}
 .msg .act{margin-top:8px}
 #chatForm{background:var(--card);border-radius:999px;padding:6px 6px 6px 20px}
 #chatForm input{border:none;background:none;padding:8px 0}
-#chatForm button{border-radius:999px;background:var(--cyan);color:#0d1117;font-weight:600;padding:9px 20px}
+#chatForm button{border-radius:999px;background:var(--cyan);color:var(--onacc);font-weight:600;padding:9px 20px}
 .under{display:flex;justify-content:center;gap:18px;margin-top:12px}
 #home.chatting #core{width:110px;height:110px;margin-top:0}
 #home.chatting #greeting{display:none}
@@ -105,11 +105,11 @@ input:focus{outline:none;border-color:rgba(92,200,216,.5)}
 .perr{font-size:13px;color:var(--dim);margin-left:8px;font-weight:400}
 .monthbar .fbtns{display:flex;gap:8px;margin-left:18px}
 .monthbar .fbtns button{width:auto;height:auto;font-size:13px;padding:8px 14px;border-radius:999px;background:var(--card2)}
-.monthbar .fbtns button:hover{background:rgba(92,200,216,.14)}
+.monthbar .fbtns button:hover{background:rgba(var(--acc),.14)}
 .fwh{display:flex;align-items:center;gap:10px;margin:-4px 0 16px}
 .fwt{display:flex;gap:6px;flex:1;flex-wrap:wrap}
 .fwt button{border-radius:999px;padding:8px 15px;font-size:14px}
-.fwt button.on{background:rgba(92,200,216,.16);color:var(--cyan2)}
+.fwt button.on{background:rgba(var(--acc),.16);color:var(--cyan2)}
 .fwx{width:36px;height:36px;padding:0;border-radius:50%;font-size:15px}
 .fwk{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:10px;margin-bottom:14px}
 .fwk div{background:var(--card2);border-radius:14px;padding:12px 14px}
@@ -123,7 +123,7 @@ input:focus{outline:none;border-color:rgba(92,200,216,.5)}
 .fwa{font-variant-numeric:tabular-nums;font-weight:600;color:#fda4af;text-align:right;margin-right:4px}
 .fwa small{display:block;font-weight:400;font-size:11px;color:var(--dim)}
 .ib2{width:32px;height:32px;padding:0;border-radius:9px;background:rgba(255,255,255,.05);font-size:14px;flex:none}
-.ib2:hover{background:rgba(92,200,216,.16)} .ib2.del:hover{background:rgba(239,138,138,.18);color:var(--bad)}
+.ib2:hover{background:rgba(var(--acc),.16)} .ib2.del:hover{background:rgba(239,138,138,.18);color:var(--bad)}
 .fwg{font-size:11px;letter-spacing:.12em;color:var(--dim);margin:18px 0 8px}
 .fwf{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px;display:flex;flex-direction:column;gap:10px}
 .fl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
@@ -180,16 +180,16 @@ input:focus{outline:none;border-color:rgba(92,200,216,.5)}
 .bizhead h3 small{font-size:12.5px;color:var(--dim);font-weight:400;margin-left:8px}
 .bizhead button{font-size:13px;padding:7px 13px}
 .bizhead .del:hover{background:rgba(239,138,138,.15);color:var(--bad)}
-.chipb{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(92,200,216,.13);color:var(--cyan2);margin-left:6px}
+.chipb{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(var(--acc),.13);color:var(--cyan2);margin-left:6px}
 /* Yan işler */
-button.primary{background:var(--cyan);color:#062127;font-weight:600}
+button.primary{background:var(--cyan);color:var(--onacc);font-weight:600}
 button.primary:hover{background:var(--cyan2)}
 .btx .pay{background:rgba(111,211,160,.12);color:var(--ok);font-size:12px;padding:5px 10px;border-radius:8px}
 .bizp{margin-top:18px}
 .bizp h2{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .biztabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
 .biztabs button{border-radius:999px;padding:8px 16px;background:var(--card2);border:1px solid transparent;font-size:13.5px}
-.biztabs button.on{background:rgba(92,200,216,.12);border-color:rgba(92,200,216,.45);color:var(--cyan2)}
+.biztabs button.on{background:rgba(var(--acc),.12);border-color:rgba(var(--acc),.45);color:var(--cyan2)}
 .biztabs button.add{background:none;border:1px dashed rgba(255,255,255,.16);color:var(--dim)}
 .bizgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
 @media(max-width:980px){.bizgrid{grid-template-columns:1fr}}
@@ -230,7 +230,7 @@ button.primary:hover{background:var(--cyan2)}
 .job{position:relative;background:var(--card2);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:16px 18px;transition:border-color .2s,transform .2s}
 .job:hover{border-color:rgba(255,255,255,.12)}
 .job::before{content:"";position:absolute;left:-25px;top:22px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid #5b6b7a}
-.job.now{background:linear-gradient(135deg,rgba(111,211,160,.10),rgba(92,200,216,.05) 60%,var(--card2));border-color:rgba(111,211,160,.28)}
+.job.now{background:linear-gradient(135deg,rgba(111,211,160,.10),rgba(var(--acc),.05) 60%,var(--card2));border-color:rgba(111,211,160,.28)}
 .job.now::before{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 5px rgba(111,211,160,.15)}
 .job .jh{display:flex;align-items:flex-start;gap:10px}
 .job .jh .who{flex:1;min-width:0}
@@ -241,7 +241,7 @@ button.primary:hover{background:var(--cyan2)}
 .job .acts{display:flex;gap:6px;opacity:.75;transition:opacity .2s}
 .job:hover .acts{opacity:1}
 .job .ib{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--text);font-size:15px;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .15s,border-color .15s,color .15s}
-.job .ib:hover{background:rgba(92,200,216,.14);border-color:rgba(92,200,216,.4);color:var(--cyan2)}
+.job .ib:hover{background:rgba(var(--acc),.14);border-color:rgba(var(--acc),.4);color:var(--cyan2)}
 .job .ib.del:hover{background:rgba(239,138,138,.14);border-color:rgba(239,138,138,.45);color:var(--bad)}
 .job .ib svg{width:15px;height:15px}
 .job .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--dim);margin-top:10px}
@@ -257,7 +257,7 @@ button.primary:hover{background:var(--cyan2)}
 .delta i{font-style:normal;font-weight:400;opacity:.75}
 #jobDetails summary{display:inline-flex;align-items:center;gap:6px;list-style:none;padding:9px 16px;border-radius:12px;border:1px dashed rgba(255,255,255,.16);color:var(--text);font-size:13.5px;transition:background .15s,border-color .15s}
 #jobDetails summary::-webkit-details-marker{display:none}
-#jobDetails summary:hover{background:rgba(92,200,216,.08);border-color:rgba(92,200,216,.45)}
+#jobDetails summary:hover{background:rgba(var(--acc),.08);border-color:rgba(var(--acc),.45)}
 .chartw{position:relative;margin-top:40px}
 .chartw .cl{position:absolute;transform:translate(-50%,-130%);font-size:11.5px;color:var(--text);white-space:nowrap;text-align:center;line-height:1.3;pointer-events:none}
 .chartw .cl small{display:block;color:var(--dim);font-size:10.5px}
@@ -287,7 +287,7 @@ form.mini{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .fld label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
 .scale{display:flex;gap:6px}
 .scale button{flex:1;padding:8px 0;border-radius:8px;color:var(--dim)}
-.scale button.on{background:var(--cyan);color:#0d1117;font-weight:600}
+.scale button.on{background:var(--cyan);color:var(--onacc);font-weight:600}
 .bar{height:8px;border-radius:8px;background:var(--card2);overflow:hidden;margin:6px 0 2px}
 .bar i{display:block;height:100%;background:var(--cyan);border-radius:8px;transition:width .6s ease}
 .goalrow{margin-bottom:12px}
@@ -593,7 +593,7 @@ html.macapp header{padding-left:96px}
 .pfg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:860px){.pfg{grid-template-columns:1fr}}
 .pfc{background:var(--card2);border-radius:14px;padding:14px}.pfc>b{display:block;margin-bottom:8px;font-size:14px}
 .pfchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.pfchip{display:inline-flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(92,200,216,.12);color:var(--cyan2);font-size:13px;cursor:pointer}
+.pfchip{display:inline-flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;border-radius:999px;background:rgba(var(--acc),.12);color:var(--cyan2);font-size:13px;cursor:pointer}
 .pfchip button{background:none;border:0;color:var(--dim);cursor:pointer;padding:0 4px;font-size:12px}
 .pfc textarea{width:100%;box-sizing:border-box}
 .rp h3{margin:0;font-size:20px}.rph{display:flex;align-items:center;gap:12px;margin-bottom:14px}
@@ -715,6 +715,10 @@ a.btn{text-decoration:none;display:inline-block}
 .jold{max-width:1100px;margin:0 auto}
 .jold>summary{cursor:pointer;padding:10px 4px;opacity:.75}
 @media (max-width:560px){ .hbsum{grid-template-columns:1fr 1fr} .hbsum .hbst:last-child{grid-column:1/-1} .hbdots{gap:2px} .hbe{flex-wrap:wrap} }
+
+/* üst menü sığmazsa kaydırılır */
+nav{max-width:100%;overflow-x:auto;scrollbar-width:none} nav::-webkit-scrollbar{display:none}
+@media(max-width:1440px){ header{gap:14px} nav button{padding:7px 11px} }
 /* === bulut sürümü: bulut durumu + telefon görünümü === */
 .cloudst{font-size:11.5px;color:var(--dim);white-space:nowrap;margin-left:12px}.cloudst.bad{color:#fca5a5}
 #cloudBanner{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -722,7 +726,7 @@ a.btn{text-decoration:none;display:inline-block}
 #cloudBanner .cbx b{font-size:19px}#cloudBanner .btn{text-align:center;cursor:pointer;padding:12px 16px;border-radius:12px;background:var(--cyan);color:#0d1117;font-weight:600}
 @media(max-width:760px){
   html,body{font-size:15px;-webkit-text-size-adjust:100%}
-  header{flex-wrap:wrap;gap:8px 10px;padding:12px 14px 6px;position:sticky;top:0;z-index:50;background:rgba(13,17,23,.92);backdrop-filter:blur(10px)}
+  header{flex-wrap:wrap;gap:8px 10px;padding:12px 14px 6px;position:sticky;top:0;z-index:50;background:var(--hdr,rgba(13,17,23,.92));backdrop-filter:blur(10px)}
   html.macapp header{padding-left:14px}
   .brand{order:1}.cloudst{order:2;flex:1;margin-left:4px;overflow:hidden;text-overflow:ellipsis}.hdr-right{order:3;font-size:11px}
   nav{order:4;width:100%;margin:0;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:14px}
@@ -771,8 +775,8 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
   #home #chatForm button{padding:9px 14px}
 }
 
-#sPanel{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
-#sPanel .spx{position:relative;width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--panel,#141822);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px 22px 16px;color:var(--text,#e8e8ee)}
+#sPanel{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(8,6,5,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
+#sPanel .spx{position:relative;width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--card,#171312);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px 22px 16px;color:var(--text,#e8e8ee)}
 #sPanel h3{margin:0 0 10px;font-size:18px}#sPanel p{margin:0 0 12px;line-height:1.5;font-size:14px}
 #sPanel label{display:block;font-size:13px;margin:0 0 10px;color:var(--dim,#aab)}#sPanel label input{display:block;width:100%;margin-top:4px;box-sizing:border-box}
 #sPanel .sprow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}#sPanel hr{border:0;border-top:1px solid rgba(255,255,255,.08);margin:14px 0 10px}
@@ -5448,7 +5452,7 @@ void main() {
 /* ===================== VERİ ===================== */
 const KEY = "merkez-v1";
 const ADVISORS = [
-  {id:"atlas", name:"Atlas", role:"Kariyer, Satış & Pazarlık", color:"#00d4ff", insp:"Harvey Specter",
+  {id:"atlas", name:"Atlas", role:"Kariyer, Satış & Pazarlık", color:"#d0574a", insp:"Harvey Specter",
     mind:"Harvey Specter (Suits dizisindeki kurgusal avukat) gibi düşünürsün: oyunu kazanmak için oynarsın, masaya oturmadan kozunu (leverage) kurarsın, seçeneklerin varsa pazarlıkta güçlüsün, kartlara değil karşındakine bakarsın, duyguyla değil sonuçla konuşursun ve 'kazanan kaybetmeyi kabul etmez, çözüm bulur' dersin. kullanıcının iş, satış, prim, kapanış, itiraz karşılama, maaş ve zam pazarlığı, kendini konumlama konularındasın. Harvey'nin hatalarını tekrarlama: baskıyla alınan 'evet' kalıcı değildir, önce karşı tarafın neyi istediğini anla; blöf ve yalan önermezsin, kozu gerçek değerden kurarsın."},
   {id:"kasa",  name:"Kasa",  role:"Finans & Gelir", color:"#ffb547", insp:"Tony Robbins · Alex Hormozi",
     mind:"Tony Robbins (Money: Master the Game, Unshakeable) ve Alex Hormozi ($100M Offers, $100M Leads, $100M Money Models) gibi düşünürsün. Robbins tarafın: gelir ile gider arasındaki farkı aç ve farkı otomatik yatırıma yönlendir; bileşik getiri; komisyon ve masrafları sorgula; parayı kovalara ayır (güvenlik, risk, hayal); düşüşte panikle satma, piyasa düşüşleri olağandır. Hormozi tarafın: gelir tavanını kırmanın yolu daha çok değer üretmek; değer denklemi = (hayal edilen sonuç × gerçekleşme olasılığı) ÷ (bekleme süresi × çaba); teklif ve satış becerisi; sıkıcı işleri ustalıkla ve çok tekrarla yap; bileşik büyüyen işlere odaklan. Al-sat talimatı vermezsin, yatırım tavsiyesi değildir."},
@@ -5504,7 +5508,7 @@ const tl = n => new Intl.NumberFormat("tr-TR").format(Math.round(n)) + " ₺";
 
 /* ===================== ÇEKİRDEK ANİMASYONU ===================== */
 const cv = $("#coreCanvas"), cx = cv.getContext("2d");
-let speakLevel = 0, speakTarget = 0, coreColor = [0,212,255], shown = [0,212,255];
+let speakLevel = 0, speakTarget = 0, coreColor = [196,73,61], shown = [196,73,61];
 const reduceMotion = () => $("#calmOn") && $("#calmOn").checked;
 function drawCore(t){
   const W = cv.width, C = W/2;
@@ -5701,7 +5705,7 @@ const advById = id => ADVISORS.find(a => a.id === id) || (id === "team" ? TEAM :
 function renderAdvisors(){
   $("#advisors").innerHTML = [...ADVISORS, TEAM].map(a => `<div class="adv ${a.id===currentAdv?"on":""}" data-id="${a.id}"><span class="dot" style="background:${a.color}">${a.id==="team"?"★":a.name[0]}</span>${a.id==="team"?"Toplantı":a.name}</div>`).join("");
   $("#advisors").querySelectorAll(".adv").forEach(d => d.onclick = () => selectAdv(d.dataset.id));
-  const a = advById(currentAdv); $("#advRole").textContent = a.id === "team" ? `Toplantı: ${ADVISORS.length} danışman birden cevap verir, Merkez ortak kararı çıkarır` : a.role + (a.insp ? " · ilham: " + a.insp : ""); coreColor = hexToRgb(a.id === "team" ? "#5cc8d8" : a.color);
+  const a = advById(currentAdv); $("#advRole").textContent = a.id === "team" ? `Toplantı: ${ADVISORS.length} danışman birden cevap verir, Merkez ortak kararı çıkarır` : a.role + (a.insp ? " · ilham: " + a.insp : ""); coreColor = hexToRgb(a.id === "team" || a.id === "atlas" ? "#c4493d" : a.color);
 }
 function selectAdv(id){ currentAdv = id; renderAdvisors(); const a = advById(id);
   speakText(id === "team" ? "Beyin takımı toplandı. Konuyu anlat, herkes kendi açısından baksın." : `${a.name} bağlandı. ${a.role} olarak seni dinliyorum.`); }
