@@ -5775,9 +5775,9 @@ const ACOLL = {
   karar:     { src:() => db.decisions, list:() => db.decisions, ad:d => `${d.title} (${d.date})${d.result ? " → " + d.result : ""}`, alanlar:{ baslik:["title","s"], neden:["why","s"], beklenti:["expect","s"], sonuc:["result","res"], ders:["lesson","s"] } },
   istek:     { src:() => db.wish, list:() => db.wish, ad:w => `${w.name}${w.price ? " " + tl(w.price) : ""}${w.bought ? " [alındı]" : ""}`, alanlar:{ ad:["name","s"], fiyat:["price","+"], kategori:["cat","scat"], oncelik:["prio","prio"], not:["note","s"], link:["url","url"] } },
   abonelik:  { src:() => db.subs, list:() => db.subs, ad:s => `${s.name} ${tl(+s.amount)} her ayın ${s.day}'i${s.active === false ? " [durdu]" : ""}`, alanlar:{ ad:["name","s"], tutar:["amount","+"], gun:["day","day"], kategori:["cat","cat"], aktif:["active","b"], odeme:["card","pay"] } },
-  kitap:     { src:() => db.books, list:() => db.books, ad:b => `${b.title}${b.author ? " (" + b.author + ")" : ""} [${b.status}]`, alanlar:{ ad:["title","s"], yazar:["author","s"], durum:["status","st"], puan:["rating","r5"], sayfa:["page","+"], ders:["lesson","s"], not:["notes","s"] } },
-  film:      { src:() => db.media, list:() => db.media.filter(m => m.type === "film"), ad:m => `${m.title} [${m.status}]`, alanlar:{ ad:["title","s"], yonetmen:["director","s"], durum:["status","st"], puan:["rating","r5"], ders:["lesson","s"], not:["notes","s"] } },
-  dizi:      { src:() => db.media, list:() => db.media.filter(m => m.type === "dizi"), ad:m => `${m.title} [${m.status}] S${m.season || 1}B${m.episode || 0}`, alanlar:{ ad:["title","s"], yonetmen:["director","s"], durum:["status","st"], puan:["rating","r5"], sezon:["season","+"], bolum:["episode","n"], ders:["lesson","s"], not:["notes","s"] } },
+  kitap:     { src:() => db.books, list:() => db.books, ad:b => `${b.title}${b.author ? " (" + b.author + ")" : ""} [${b.status}]`, alanlar:{ ad:["title","s"], yazar:["author","s"], durum:["status","st"], puan:["rating","r5"], tur:["genre","s"], sayfa:["page","+"], ders:["lesson","s"], not:["notes","s"] } },
+  film:      { src:() => db.media, list:() => db.media.filter(m => m.type === "film"), ad:m => `${m.title} [${m.status}]`, alanlar:{ ad:["title","s"], yonetmen:["director","s"], durum:["status","st"], puan:["rating","r5"], tur:["genre","s"], ders:["lesson","s"], not:["notes","s"] } },
+  dizi:      { src:() => db.media, list:() => db.media.filter(m => m.type === "dizi"), ad:m => `${m.title} [${m.status}] S${m.season || 1}B${m.episode || 0}`, alanlar:{ ad:["title","s"], yonetmen:["director","s"], durum:["status","st"], puan:["rating","r5"], tur:["genre","s"], sezon:["season","+"], bolum:["episode","n"], ders:["lesson","s"], not:["notes","s"] } },
   yan_is:    { src:() => db.bizTx, list:() => db.bizTx, ad:t => `${(bizOf(t.biz) || {}).name || "Yan iş"} ${t.kind === "in" ? "gelir" : "gider"} ${tl(t.amount)} ${dShort(t.date)}${t.note ? " · " + t.note : ""}`, alanlar:{ tutar:["amount","+"], tarih:["date","d"], not:["note","s"] } },
   yatirim:   { src:() => IV().hold, list:() => IV().hold, ad:h => `${h.kind} ${h.name} · ${h.qty} adet · alış ${tl(h.cost)}/birim${h.price ? " · güncel " + tl(h.price) : ""}`, alanlar:{ ad:["name","s"], miktar:["qty","n"], alis:["cost","n"], guncel:["price","+"], temettu:["div","n"] } },
   yatirim_hedef: { src:() => IV().goals, list:() => IV().goals, ad:g => `${g.name}${g.auto ? " (otomatik)" : ""} · hedef ${g.target ? tl(g.target) : "-"} · biriken ${tl(g.saved || 0)}`, alanlar:{ ad:["name","s"], tutar:["target","+"], biriken:["saved","n"], tarih:["date","d0"] } },
@@ -5995,6 +5995,7 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
       Object.entries(ch).forEach(([k, v]) => { const f = C.alanlar[k]; if(!f) return; const val = actField(f[1], v, tur); if(val === undefined) return; x[f[0]] = val; done.push(k); });
       if(!done.length){ skip.push(`${tur} #${a.id}: geçerli değişiklik yok`); return; }
       if(tur === "yapilacak") x.doneOn = x.done ? (x.doneOn || today()) : undefined;
+      if(ch.tur && ["film","dizi","kitap"].includes(tur)) x.genreEl = true;
       if(LIBST[tur] && ch.durum){ if(x.status === LIBST[tur][1] && !x.started) x.started = today(); if(x.status === LIBST[tur][2] && !x.finished) x.finished = today(); }
       if(tur === "yan_is" && x.net != null){ x.net = x.amount; const b = bizOf(x.biz), k = b ? bizCut(b) : 0; x.gross = k < 1 ? x.amount / (1 - k) : x.amount; }
       if(tur === "ek_gelir") Object.values(db.income).forEach(r => { if((r.extras || []).includes(x)) r.extra = r.extras.reduce((s,y) => s + y.amount, 0) || null; });
@@ -6551,7 +6552,7 @@ async function enrichMissing(){ // eksik tür/afiş bilgisini arka planda tamaml
       const norm = t => (t || "").toLocaleLowerCase("tr-TR").replace(/[^a-zçğıöşü0-9]/g, "");
       const yOk = r => !x.year || (r.year && Math.abs(+r.year - +x.year) <= 1 && !metaWrong(r, x.year));   // yılı bilinen kayda yılı tutmayan sonucu yazma
       const r = pool.find(r => norm(r.title) === norm(x.title) && yOk(r));
-      if(r){ ["year","director","network","runtime","overview"].forEach(k => { if(r[k] && !x[k]) x[k] = r[k]; }); if(r.genre && !x.genre) x.genre = r.genre; if(r.tvmaze && !x.tvmaze) x.tvmaze = r.tvmaze;
+      if(r){ ["year","director","network","runtime","overview"].forEach(k => { if(r[k] && !x[k]) x[k] = r[k]; }); if(r.genre && !x.genre && !x.genreEl) x.genre = r.genre; if(r.tvmaze && !x.tvmaze) x.tvmaze = r.tvmaze;
         if(r.full && !x.cover){ const d = await imgToData(r.full); x.cover = d || r.full; } } }
     if(!isRemote(x.cover)) x.enriched = true; save(); if(!cardX){ if(libKind === "books") { L.pendingRebuild = true; } else if(libKind === x.type) renderMedia(); }
   } catch(e){ ok = false; } finally { enrichBusy = false; setTimeout(enrichMissing, ok ? 400 : 3000); }
@@ -6930,7 +6931,8 @@ function renderCard(){
           ${pct !== null ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ""}${x.year ? `<div class="f"><label>Yayın</label><input data-k="year" value="${esc(x.year)}"></div>` : ""}`
         : libKind === "dizi" ? `<div class="two"><div class="f"><label>Sezon</label><input type="number" min="1" data-k="season" value="${x.season??""}"></div><div class="f"><label>Bölüm</label><input type="number" min="0" data-k="episode" value="${x.episode??""}"></div></div>${epHtml(x)}` : ""}
         <div class="f"><label>Durum</label><div class="chips" id="cSt">${cfg.statuses.map(([k,v]) => `<button data-s="${k}" class="${x.status===k?"on":""}">${v}</button>`).join("")}</div></div>
-        <div class="f"${isB ? "" : ' style="display:none"'}><label>Tür</label><div class="chips" id="cGe">${cfg.genres.map(gn => `<button data-g="${gn}" class="${x.genre===gn?"on":""}">${gn}</button>`).join("")}</div></div>
+        <div class="f"><label>Tür</label><input data-k="genre" id="cGenre" value="${esc(x.genre || "")}" placeholder="ör. Aksiyon, Gerilim (virgülle)"></div>
+        <div class="f"${isB ? "" : ' style="display:none"'}><label></label><div class="chips" id="cGe">${cfg.genres.map(gn => `<button data-g="${gn}" class="${x.genre===gn?"on":""}">${gn}</button>`).join("")}</div></div>
         <div class="f"><label>Puan</label><div class="stars s10" id="cStars">${rStars(x.rating)}<em class="rnum">${x.rating ? rTxt(x.rating) + "/10" : "–/10"}</em></div></div>
         <div class="f"${isB ? "" : ' style="display:none"'}><label>Renk</label><div class="dots" id="cDots">${CARD_COLORS.map(c => `<i data-c="${c}" style="background:${c}" class="${x.color===c?"on":""}"></i>`).join("")}</div></div>
       </div>
@@ -6944,7 +6946,8 @@ function renderCard(){
   attachSuggest($("#cTitle"), $("#cSugg"), r => { applyResult(x, r); renderCard(); persist(); });
   C.querySelectorAll("input[data-date]").forEach(el => el.addEventListener("focus", () => { el.type = "date"; try { el.showPicker && el.showPicker(); } catch(e){} }));
   C.querySelectorAll("input[data-k],textarea[data-k]").forEach(el => el.onchange = () => {
-    x[el.dataset.k] = el.type === "number" ? (el.value === "" ? null : +el.value) : el.value;
+    x[el.dataset.k] = el.type === "number" ? (el.value === "" ? null : +el.value) : el.dataset.k === "genre" ? el.value.split(",").map(g => g.trim()).filter(Boolean).join(", ").slice(0, 80) : el.value;
+    if(el.dataset.k === "genre") x.genreEl = true;   // elle yazılan tür otomatik bilgiyle ezilmez
     if(isB && el.dataset.k === "page" && x.pages && x.page >= x.pages && x.status !== "okundu"){ x.status = "okundu"; x.finished = x.finished || today(); }
     if(el.dataset.k === "finished" && el.value){ x.status = cfg.statuses[2][0]; }
     if(el.dataset.k === "season" && x.season) epSel = x.season;
@@ -6952,7 +6955,7 @@ function renderCard(){
   $("#cSt").querySelectorAll("button").forEach(b => b.onclick = () => { x.status = b.dataset.s;
     if(b.dataset.s === cfg.statuses[2][0]){ x.finished = x.finished || today(); if(isB && x.pages) x.page = x.pages; }
     if(b.dataset.s === cfg.statuses[0][0]) x.started = x.started || today(); persist(); renderCard(); });
-  $("#cGe").querySelectorAll("button").forEach(b => b.onclick = () => { x.genre = x.genre === b.dataset.g ? "" : b.dataset.g; persist(); renderCard(); });
+  $("#cGe").querySelectorAll("button").forEach(b => b.onclick = () => { x.genre = x.genre === b.dataset.g ? "" : b.dataset.g; x.genreEl = true; persist(); renderCard(); });
   $("#cStars").querySelectorAll("span").forEach(s => s.onclick = ev => { const b = s.getBoundingClientRect(), v = +s.dataset.n - (ev.clientX && ev.clientX < b.left + b.width / 2 ? .5 : 0);
     x.rating = x.rating === v ? 0 : v; x.rSrc = "el"; persist(); renderCard(); });
   $("#cDots").querySelectorAll("i").forEach(d => d.onclick = () => { x.color = d.dataset.c; persist(); renderCard(); });
@@ -7009,9 +7012,9 @@ const wdYear = e => { const c = e.claims && (e.claims.P577 || e.claims.P580) || 
 const wdIds = (e, p) => ((e.claims && e.claims[p]) || []).map(z => z.mainsnak && z.mainsnak.datavalue && z.mainsnak.datavalue.value && z.mainsnak.datavalue.value.id).filter(Boolean);
 const wdLabel = e => e && e.labels && ((e.labels.tr || e.labels.en || Object.values(e.labels)[0] || {}).value) || "";
 /* Wikimedia hız sınırı: istekleri sıraya koy (en az 1,1 sn arayla), 429 gelirse bekleyip en fazla 2 kez yeniden dene, sonuçları sakla */
-let fWq = Promise.resolve(), fWlast = 0; const fWc = {};
+let fWq = Promise.resolve(), fWlast = 0, fWerr = 0; const fWc = {};
 function fWiki(u, minGap = 1500){ if(fWc[u]) return fWc[u]; const run = async () => { for(let k = 0; k < 3; k++){ const gap = minGap - (Date.now() - fWlast); if(gap > 0) await new Promise(z => setTimeout(z, gap)); fWlast = Date.now();
-      try { return await fJSON(u); } catch(e){ if(!/429/.test(e.message) || k === 2) throw e; await new Promise(z => setTimeout(z, 6000 * (k + 1))); } } };
+      try { return await fJSON(u); } catch(e){ if(!/429/.test(e.message) || k === 2){ fWerr++; throw e; } await new Promise(z => setTimeout(z, 6000 * (k + 1))); } } };
   const p = fWq.then(run, run); fWq = p.catch(() => {}); fWc[u] = p; p.catch(() => { delete fWc[u]; }); return p; }
 async function wdFind(x){ const want = x.type === "dizi" ? WD_DIZI : WD_FILM, ids = [], tn = fNorm(x.title), word = x.type === "dizi" ? "dizi" : "film";
   const names = e => [wdLabel(e), ...Object.values(e.labels || {}).map(l => l.value), ...Object.values(e.aliases || {}).flat().map(a => a.value), ...Object.values(e.sitelinks || {}).map(s => String(s.title || "").replace(/\s*\([^)]*\)$/, ""))];
@@ -7058,18 +7061,21 @@ const metaWrong = (x, y) => { const v = ovYear(x.overview); return !!(v && y && 
 /* görselden ya da otomatik doldurulmuş filmleri bir kez denetle: yanlış filmden gelen afiş/açıklama/türü düzelt, eksikleri tamamla. Elle yazılan alanlara dokunmaz. */
 let metaFixRun = false;
 async function metaRepair(){ if(metaFixRun || !netOk() || !navigator.onLine || typeof ocrRun !== "function") return;   // yalnız kendi uygulamasında (Claude sayfası dış internete çıkamaz) metaFixRun = true;
-  try { const L4 = db.media.filter(m => m.type === "film" && m.title && !m.wd && (m.metaTry || 0) < 2 && (/Görselden/.test(m.src || "") || m.enriched || !m.cover)).slice(0, 12);
-    for(const x of L4){ x.metaTry = (x.metaTry || 0) + 1; let fm = null; try { fm = await freeFilmMeta(x); } catch(e){}
+  let retry = false;
+  try { const L4 = db.media.filter(m => m.type === "film" && m.title && (!m.wd || !m.cover || (!m.genre && !m.genreEl) || !m.overview) && (m.metaTry2 || 0) < 3 && (/Görselden/.test(m.src || "") || m.enriched || !m.cover || !m.genre)).slice(0, 12);
+    for(const x of L4){ const e0 = fWerr; let fm = null; try { fm = await freeFilmMeta(x); } catch(e){}
+      if(fWerr !== e0){ retry = true; break; }   // Vikipedi'ye ulaşılamadı ya da hız sınırı: deneme sayılmaz, sonra yeniden
+      x.metaTry2 = (x.metaTry2 || 0) + 1;
       if(!fm){ save(); continue; }
       const y = x.year || fm.year, bad = metaWrong(x, fm.year || y);
       if(!x.year && fm.year) x.year = fm.year;
       if(bad || !x.overview){ if(fm.overview) x.overview = fm.overview; else if(bad) delete x.overview; }
-      if(bad || !x.genre){ if(fm.genre) x.genre = fm.genre; }
+      if((bad || !x.genre) && !x.genreEl){ if(fm.genre) x.genre = fm.genre; }
       if(!x.director && fm.director) x.director = fm.director;
       if((bad || !x.cover) && fm.img){ const d = await imgToData(fm.img); x.cover = d || fm.img; } else if(bad && !fm.img) delete x.cover;
-      x.wd = fm.qid; x.enriched = true; save();
+      x.wd = fm.qid; x.enriched = true; if(x.cover && x.overview && (x.genre || x.genreEl)) x.metaTry2 = 3; save();
       if(cardX === x) renderCard(); else if(typeof renderLibrary === "function" && libKind === "film") renderLibrary(); }
-  } finally { metaFixRun = false; } }
+  } finally { metaFixRun = false; if(retry) setTimeout(() => metaRepair(), 90000); } }
 async function tvFind(x){ if(x.tvmaze) try { return await fJSON(`https://api.tvmaze.com/shows/${x.tvmaze}?embed=episodes`); } catch(e){}
   const L = await fJSON(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(x.title)}`), tn = fNorm(x.title);
   const C = (L || []).map(r => r.show).filter(s => fNorm(s.name) === tn || (s.akas || []).some(a => fNorm(a.name) === tn));
@@ -7223,7 +7229,7 @@ async function aiLibSearch(q, kind){ const key = kind + ":" + q; if(aiCache[key]
 function applyResult(x, r){
   if(r.local){ return; }
   const kind = x.type || "books"; x.title = r.title;
-  if(kind === "books"){ if(r.author) x.author = r.author; if(r.pages) x.pages = r.pages; if(r.year) x.year = String(r.year); if(r.genre && !x.genre) x.genre = r.genre; }
+  if(kind === "books"){ if(r.author) x.author = r.author; if(r.pages) x.pages = r.pages; if(r.year) x.year = String(r.year); if(r.genre && !x.genre && !x.genreEl) x.genre = r.genre; }
   else { ["year","director","network","runtime","overview"].forEach(k => { if(r[k]) x[k] = r[k]; }); if(r.genre) x.genre = r.genre; if(r.tvmaze) x.tvmaze = r.tvmaze; }
   x.src = `Bilgiler ${r.src}'den geldi${r.edDate ? ` · baskı: ${r.edDate}` : ""}.`;
   if(r.ai){ if(r.seasons && kind === "dizi") x.seasonsTotal = r.seasons; if(kind === "books") x.needImg = true; else { delete x.cover; x.enriched = false; x.enrichTry = 0; } return; }
@@ -8769,6 +8775,12 @@ function kOne(t){ const s = KL(t).trim(), acts = [], url = ((t.match(/https?:\/\
   if(url){ const a = { t:"istek", link:url }, A = kAmounts(t.replace(url, "")); if(A[0]) a.fiyat = A[0].v; const nm = kSlugName(url); if(nm){ a.ad = nm; a.ad_linkten = true; }
     if(/\b(şart|mutlaka|acil|hemen)\b/.test(s)) a.oncelik = 1; else if(/\bbir gün|ileride|belki\b/.test(s)) a.oncelik = 3; acts.push(a); return acts; }
   const ep = kEpisode(t); if(ep) return [ep];
+  // tür düzeltme: "Goodfellas filminin türü Suç, Dram" / "MobLand dizisinin türü gerilim olsun"
+  const gm = t.match(/^(.+?)\s*(?:'?(?:nın|nin|nun|nün|ın|in|un|ün))?\s+(filminin|dizisinin|kitabının)\s+türü\s*(?:=|:)?\s*(.+?)(?:\s+(?:olsun|yap|olarak değiştir|olacak))?\.?$/i);
+  if(gm){ const tur = /film/i.test(gm[2]) ? "film" : /dizi/i.test(gm[2]) ? "dizi" : "kitap", L5 = tur === "kitap" ? db.books : db.media.filter(m => m.type === tur), ad = gm[1].replace(/^["'“]|["'”]$/g, "").trim();
+    const x = L5.find(m => normT(m.title) === normT(ad)) || L5.find(m => simT(m.title, ad) > .85);
+    const g = gm[3].split(/\s*(?:,|\sve\s)\s*/).map(z => z.trim()).filter(Boolean).map(z => z.charAt(0).toLocaleUpperCase("tr-TR") + z.slice(1)).join(", ");
+    if(x && g) return [{ t:"duzenle", tur, id:String(x.id), alanlar:{ tur:g } }]; }
   // ekstre kuralı: "X kart döndürme" / "Y 2.400 TL arkadaşım ödüyor" / "X kuralını kaldır"
   let km = t.match(/^(.+?)\s*(?:'?(?:yı|yi|yu|yü|ı|i|u|ü))?\s*(?:=|:|-)?\s*(?:bir\s+)?(kart döndürme|döndürme)(?:\s*(?:dir|dır|sı|si|yapıyorum|gider değil|sayma|say))*\.?$/i);
   if(km && !/https?:/.test(t)) return [{ t:"ekstre_kural", is_yeri:km[1].trim(), kural:"dondurme" }];
