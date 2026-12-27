@@ -719,6 +719,12 @@ a.btn{text-decoration:none;display:inline-block}
 /* üst menü sığmazsa kaydırılır */
 nav{max-width:100%;overflow-x:auto;scrollbar-width:none} nav::-webkit-scrollbar{display:none}
 @media(max-width:1440px){ header{gap:14px} nav button{padding:7px 11px} }
+
+.hbsteps{padding-left:20px;line-height:1.55}.hbsteps li{margin:10px 0}
+.hbcode{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px;word-break:break-all}
+.hbcode code,.hbct code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px}
+.hbct{margin-top:6px;border-collapse:collapse}.hbct td{padding:3px 10px 3px 0}
+.hbwarn{color:var(--cyan2)}
 /* === bulut sürümü: bulut durumu + telefon görünümü === */
 .cloudst{font-size:11.5px;color:var(--dim);white-space:nowrap;margin-left:12px}.cloudst.bad{color:#fca5a5}
 #cloudBanner{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -8255,12 +8261,12 @@ function renderHabits(){ const el = $("#hbBox"); if(!el) return; $("#hbPanel").h
     <div class="hbmon">${M.map(x => `<div class="hbrow"><div class="hbrh"><span>${esc(hbName(x.h))}</span><span class="muted">${x.n}/${x.goal} · %${x.pct}${x.left ? ` · ${x.left} kaldı` : " · hedef tamam ✓"}${ym === t.slice(0,7) && x.left ? (x.ahead >= 0 ? ` · <span class="ok">plana göre önde</span>` : ` · <span class="warn">${Math.ceil(-x.ahead)} gün geride</span>`) : ""}${hbStreak(x.h.id) > 1 ? ` · 🔥 ${hbStreak(x.h.id)} gün` : ""}</span></div>
         <div class="hbbar"><i style="width:${Math.min(100, x.pct)}%"></i></div>
         <div class="hbdots">${Array.from({ length:dim }, (_, i) => { const dd = ym + "-" + String(i + 1).padStart(2, "0"); return `<i class="${hbDone(x.h.id, dd) ? "on" : ""}${dd === d ? " cur" : ""}${dd > t ? " fut" : ""}" data-hbd="${dd}" data-hbh="${esc(String(x.h.id))}" title="${i + 1} ${mon}"></i>`; }).join("")}</div></div>`).join("")}</div>
-    <div class="hbfoot"><button type="button" class="small" id="hbEdit">✎ Maddeler</button><span class="muted">Ana sayfada da yazabilirsin: "yatağı topladım", "dün kitap okudum".</span></div>`;
+    <div class="hbfoot"><button type="button" class="small" id="hbEdit">✎ Maddeler</button><button type="button" class="small" id="hbWg">📱 Widget</button><span class="muted">Ana sayfada da yazabilirsin: "yatağı topladım", "dün kitap okudum".</span></div>`;
   el.querySelectorAll("[data-hb]").forEach(b => b.onclick = () => { hbSet(b.dataset.hb, d); save(); renderHabits(); renderToday(); });
   el.querySelectorAll("[data-hbd]").forEach(b => b.onclick = () => { if(b.dataset.hbd > t) return; hbSet(b.dataset.hbh, b.dataset.hbd); save(); renderHabits(); renderToday(); });
   $("#hbPrev").onclick = () => { hbDay = hbAddDays(d, -1); renderHabits(); };
   $("#hbNext").onclick = () => { const n = hbAddDays(d, 1); hbDay = n >= t ? null : n; renderHabits(); };
-  $("#hbEdit").onclick = hbEditOpen; }
+  $("#hbEdit").onclick = hbEditOpen; $("#hbWg").onclick = hbWidgetOpen; }
 function hbEditOpen(){ const H = (db.habits || []).filter(h => !h.off);
   const row = h => `<div class="hbe" data-id="${esc(String(h.id || ""))}"><input name="ic" value="${esc(h.ic || "")}" placeholder="🙂" maxlength="4" style="width:52px;text-align:center"><input name="name" value="${esc(h.name || "")}" placeholder="Madde (ör. Kitap okuma)" maxlength="40"><input name="goal" type="number" min="1" max="31" value="${h.goal || 20}" title="Ayda kaç gün" style="width:64px"><input name="short" value="${esc(h.short || "")}" placeholder="Widget adı" maxlength="16" title="Telefon widget'ında görünen kısa ad (boşsa emoji)" style="width:110px"><button type="button" class="small" data-hbx title="Sil">✕</button></div>`;
   popOpen(`<h3 style="margin-top:0">✎ Günlük maddeleri</h3><p class="muted" style="margin-top:-6px">Simge · ad · ayda kaç gün · widget'ta görünecek kısa ad (boş bırakırsan widget'ta yalnız simge görünür).</p>
@@ -8276,6 +8282,28 @@ function hbEditOpen(){ const H = (db.habits || []).filter(h => !h.off);
     hbCodes(); if(gone.length){ db.hlog = (db.hlog || []).map(l => ({ ...l, done:l.done.filter(x => !gone.includes(x)) })).filter(l => l.done.length); }
     save(); popClose(); renderHabits(); renderToday(); }; }
 function hbCodes(){ const used = new Set((db.habits || []).map(h => h.code).filter(Boolean)); let n = 1; (db.habits || []).forEach(h => { if(!h.code){ while(used.has("h" + n)) n++; h.code = "h" + n; used.add(h.code); } }); }
+/* telefon widget'ı: Kestirmeler özel depoya w/<tarih>-<kod>.t yazar, eşitleme okuyunca buraya düşer */
+function hbWidget(code, date){ const h = (db.habits || []).find(x => x.code === code && !x.off); if(!h) return false;
+  const t = today(), d = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= t && date >= hbAddDays(t, -7) ? date : t; return hbSet(h.id, d, true); }
+function hbWidgetOpen(){ hbCodes(); const H = hbList(), C = typeof SY === "object" && SY.cfg ? SY.cfg : null;
+  const url = C ? `https://api.github.com/repos/${C.owner}/${C.repo}/contents/w/` : "";
+  const cp = id => `<button type="button" class="small" data-cp="${id}">Kopyala</button>`;
+  popOpen(`<h3 style="margin-top:0">📱 Telefon widget'ı · bir kerelik kurulum</h3>
+    ${!C ? `<p class="hbwarn">Önce eşitlemeyi kurman gerekiyor (üstteki "eşitlemeyi kur"). Widget tikleri senin özel GitHub depona gider, MERKEZ oradan alır.</p>` : ""}
+    <ol class="hbsteps">
+      <li><b>Widget için ayrı bir GitHub anahtarı al.</b> <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub'da yeni anahtar</a> → Repository access: <i>Only select repositories</i> → <b>${C ? esc(C.repo) : "veri deponu"}</b> → Permissions: <i>Contents: Read and write</i>. Anahtarı yalnız telefondaki kestirmeye yapıştıracaksın, MERKEZ'e ya da bana verme.</li>
+      <li><b>Kestirmeler'de "MERKEZ tik" adında bir kestirme yap</b>, sırayla şu eylemleri ekle:
+        <div class="hbcode">1) <b>Tarihi Biçimlendir</b> · Tarih: Geçerli Tarih · Biçim: Özel · <code>yyyyMMdd-HHmmss</code></div>
+        <div class="hbcode">2) <b>URL</b> · <code id="wgUrl">${C ? esc(url) : "https://api.github.com/repos/KULLANICI/DEPO/contents/w/"}</code> ${C ? cp("wgUrl") : ""} sonuna <i>Biçimlendirilmiş Tarih</i> ekle, sonra <code>-</code>, sonra <i>Kestirme Girdisi</i>, sonra <code>.t</code></div>
+        <div class="hbcode">3) <b>URL'nin İçeriğini Al</b> · Yöntem: <b>PUT</b> · Başlıklar: <code>Authorization</code> = <code>Bearer </code>+anahtarın · <code>Accept</code> = <code>application/vnd.github+json</code> · İstek Gövdesi: JSON → <code>message</code> = <code>tik</code>, <code>content</code> = <code>MQ==</code></div></li>
+      <li><b>Her madde için küçük bir kestirme yap</b> (2 eylem): <b>Metin</b> = kod, sonra <b>Kestirmeyi Çalıştır</b> → MERKEZ tik (Girdi: Metin). Adını widget'ta görünmesini istediğin gibi koy:
+        <table class="hbct">${H.map(h => `<tr><td>${esc(h.short || h.ic || h.name)}</td><td><code>${esc(h.code)}</code></td><td class="muted">${esc(h.name)}</td></tr>`).join("") || `<tr><td class="muted">Önce maddelerini ekle.</td></tr>`}</table></li>
+      <li>Bu küçük kestirmeleri <b>MERKEZ</b> adlı bir klasöre koy. Ana ekranda boş yere basılı tut → Düzenle → Widget Ekle → Kestirmeler → orta boy (4 düğme) ya da büyük (8 düğme) → widget'a dokunup klasör olarak <b>MERKEZ</b>'i seç.</li>
+    </ol>
+    <p class="muted">Widget'a dokununca tik deponda kısa bir dosya olarak bekler (yalnız kod ve tarih, madde adı gitmez). MERKEZ bir cihazda açılınca tiki Günlük'e işler ve dosyayı siler. Bir tiki geri almak için Günlük'te kutuya dokun. Eylem adları iPhone'da birebir böyle görünmeyebilir; benzerini seç.</p>
+    <div class="row"><span style="flex:1"></span><button type="button" class="primary" id="wgOk">Tamam</button></div>`);
+  document.querySelectorAll("#impBox [data-cp]").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText($("#" + b.dataset.cp).textContent); b.textContent = "✓ Kopyalandı"; } catch(e){ b.textContent = "Kopyalanamadı"; } });
+  $("#wgOk").onclick = () => popClose(); }
 /* sohbet: "yatağı topladım" / "dün kitap okudum" / "yürüyüş yapmadım" / "dışarıdan yemedim" */
 const HB_FILL = new Set(["bugun","dun","ve","de","da","bu","sabah","aksam","ogle","gece","tik","tamam","ok","yaptim","ettim","yaptik","oldu","bitti","attim","yapmadim","etmedim","bugunku","isaretle","x","v"]);
 function hbStems(name){ return normWords(name).filter(w => w !== "yok" && w.length >= 3).map(w => w.slice(0, 4)); }
@@ -9321,8 +9349,15 @@ async function sPull(){ const ref = await gh("/git/ref/heads/main", { headers:SY
   const ids = Object.keys(R).filter(id => !B[id] || B[id].sha !== R[id]);
   for(let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => { const b = await gh("/git/blobs/" + R[id]); const j = cCanon(JSON.parse(await sDec(b.content))); ch.push([id, R[id], j]); }));
   Object.keys(B).forEach(id => { if(!(id in R)) ch.push([id, null, undefined]); });
+  /* telefon widget'ı (Kestirmeler) tikleri: w/<yyyyMMdd>-<HHmmss>-<kod>.t dosyaları. Yalnız kod + tarih taşır, madde adı yok. İşlenir, sonra silinir. */
+  const WQ = (tree.tree || []).filter(t => t.type === "blob" && /^w\/[^/]+\.t$/.test(t.path)).map(t => t.path).sort();
+  SY.wDel = WQ; SY.base.wSeen = SY.base.wSeen || {};
   if(SY.base.join && !Object.keys(R).length) delete SY.base.join;   // depoda kayıt yoksa bu cihazdakini silme, gönder
-  SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join; SY.base.head = head; SY.base.tree = com.tree.sha; sSaveBase(); return true; }
+  SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join; SY.base.head = head; SY.base.tree = com.tree.sha;
+  let wn = 0; WQ.forEach(p => { if(SY.base.wSeen[p]) return; SY.base.wSeen[p] = 1; const m = p.match(/^w\/(\d{8})(?:-?\d{4,6})?-([a-z]\d{1,3})\.t$/i);
+    if(m && typeof hbWidget === "function"){ try { if(hbWidget(m[2].toLowerCase(), m[1].slice(0,4) + "-" + m[1].slice(4,6) + "-" + m[1].slice(6,8))) wn++; } catch(e){} } });
+  if(wn){ try { save(); renderHabits(); renderToday(); } catch(e){} }
+  sSaveBase(); return true; }
 /* içe aktarma birleştirir: gelen kayıtlar + bu cihazda olup gelende olmayanlar (aynı kimlik ya da aynı ad/tür ise iki kez eklenmez). Ayarlar gibi tek değerlerde gelen kazanır. */
 function sJoinImport(L, d){ const nt = t => String(t || "").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]/g, "");
   Object.keys(L || {}).forEach(k => { const a = L[k];
@@ -9348,13 +9383,15 @@ function sMerge(ch){ if(!ch.length) return false; const L = cDocs(db), next = { 
 /* --- değişenleri gönder --- */
 async function sPush(){ const L = cDocs(db), B = SY.base.docs, up = [], del = [];
   Object.entries(L).forEach(([id, j]) => { if(!B[id] || B[id].j !== j) up.push([id, j]); }); Object.keys(B).forEach(id => { if(!(id in L)) del.push(id); });
-  if(!up.length && !del.length) return 0;
+  const wDel = (SY.wDel || []).filter(p => SY.base.wSeen && SY.base.wSeen[p]);
+  if(!up.length && !del.length && !wDel.length) return 0;
   const items = [];
   for(let i = 0; i < up.length; i += 6) await Promise.all(up.slice(i, i + 6).map(async ([id, j]) => { const b = await gh("/git/blobs", { method:"POST", body:{ content:await sEnc(j), encoding:"base64" } }); items.push({ id, j, sha:b.sha }); }));
-  const tree = await gh("/git/trees", { method:"POST", body:{ base_tree:SY.base.tree, tree:items.map(x => ({ path:sPath(x.id), mode:"100644", type:"blob", sha:x.sha })).concat(del.map(id => ({ path:sPath(id), mode:"100644", type:"blob", sha:null }))) } });
+  const tree = await gh("/git/trees", { method:"POST", body:{ base_tree:SY.base.tree, tree:items.map(x => ({ path:sPath(x.id), mode:"100644", type:"blob", sha:x.sha })).concat(del.map(id => ({ path:sPath(id), mode:"100644", type:"blob", sha:null }))).concat(wDel.map(p => ({ path:p, mode:"100644", type:"blob", sha:null }))) } });
   const com = await gh("/git/commits", { method:"POST", body:{ message:"merkez " + new Date().toISOString(), tree:tree.sha, parents:[SY.base.head] } });
   await gh("/git/refs/heads/main", { method:"PATCH", body:{ sha:com.sha, force:false } });
-  SY.base.head = com.sha; SY.base.tree = tree.sha; SY.etag = ""; items.forEach(x => B[x.id] = { sha:x.sha, j:x.j }); del.forEach(id => delete B[id]); sSaveBase(); return up.length + del.length; }
+  SY.base.head = com.sha; SY.base.tree = tree.sha; SY.etag = ""; items.forEach(x => B[x.id] = { sha:x.sha, j:x.j }); del.forEach(id => delete B[id]);
+  if(wDel.length){ wDel.forEach(p => delete SY.base.wSeen[p]); SY.wDel = (SY.wDel || []).filter(p => !wDel.includes(p)); } sSaveBase(); return up.length + del.length + wDel.length; }
 async function sSync(){ if(!SY.cfg || !SY.key) return; if(SY.busy){ SY.again = true; return; } SY.busy = true; clearTimeout(SY.retryT);
   let err = null;
   try { do { SY.again = false; await sPull(); let n = 0;
