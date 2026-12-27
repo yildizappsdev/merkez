@@ -725,6 +725,15 @@ nav{max-width:100%;overflow-x:auto;scrollbar-width:none} nav::-webkit-scrollbar{
 .hbcode code,.hbct code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px}
 .hbct{margin-top:6px;border-collapse:collapse}.hbct td{padding:3px 10px 3px 0}
 .hbwarn{color:var(--cyan2)}
+
+.imgwarn{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(var(--acc),.12);color:var(--cyan2);font-size:13px}
+
+#chatPend{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:6px 0 6px}
+#chatPend .cpi{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
+#chatPend .cpi img{width:100%;height:100%;object-fit:cover;display:block}
+#chatPend .cpi span{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:20px}#chatPend .cpi small{font-size:9px;opacity:.7;padding:0 3px;text-align:center;word-break:break-all}
+#chatPend .cpi button{position:absolute;top:3px;right:3px;width:20px;height:20px;min-width:0;padding:0;border-radius:50%;font-size:11px;line-height:20px;background:rgba(0,0,0,.65);color:#fff;border:0}
+#chatPend .cph{flex:1 1 220px;font-size:12.5px;text-align:left}
 /* === bulut sürümü: bulut durumu + telefon görünümü === */
 .cloudst{font-size:11.5px;color:var(--dim);white-space:nowrap;margin-left:12px}.cloudst.bad{color:#fca5a5}
 #cloudBanner{position:fixed;inset:0;z-index:90;background:rgba(5,8,12,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px}
@@ -778,6 +787,7 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
   #home .advisors>*{flex:none}
   #home #chat{max-height:none}
   #home #chatForm{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 -8px 24px var(--bg,#0d1117),0 4px 18px rgba(0,0,0,.35)}
+  #home #chatPend:not([hidden]){position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));z-index:6;background:var(--bg,#0d1117);padding:6px 4px;border-radius:12px}
   #home #chatForm button{padding:9px 14px}
 }
 
@@ -822,6 +832,7 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
   <div class="advisors" id="advisors"></div>
   <span class="muted" id="advRole"></span>
   <div id="chat"></div>
+  <div id="chatPend" hidden></div>
   <form class="row" id="chatForm">
     <label class="chatatt" title="Dosya ya da görsel ekle (ekstre, film listesi…)">📎<input type="file" id="chatFile" accept=".csv,.xlsx,.xls,.pdf,.txt,.html,.htm,image/*" multiple hidden></label>
     <input id="chatInput" placeholder="Yaz: link, harcama, iş, soru…" autocomplete="off">
@@ -6092,7 +6103,7 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
       if(!yr && num(a.yas) && +a.yas < 130 && md){ const nx = dyNext({ md }); yr = +nx.slice(0, 4) - Math.round(+a.yas) - (a.yas_girecek ? 0 : 1); est = true; }
       if(!md){ skip.push(`${name}: tarih anlaşılmadı`); return; } if(yr && !(yr >= 1900 && yr <= +yearNow())){ skip.push(`${name}: yıl geçersiz`); return; }
       db.days = db.days || []; const dup = db.days.find(y => normT(y.name) === normT(name) && y.md === md);
-      if(dup){ if(yr && dup.year !== yr){ undo.push({ k:"restore", tur:"gun", id:dup.id, prev:clone(dup) }); dup.year = yr; dup.yEst = est; lines.push(`Önemli gün güncellendi · ${ACOLL.gun.ad(dup)}`); } else skip.push(`${dup.name} için bu tarih zaten var`); return; }
+      if(dup){ if(yr && dup.year !== yr && (!est || !dup.year || dup.yEst)  && !(est && dup.year && Math.abs(dup.year - yr) <= 1)){ undo.push({ k:"restore", tur:"gun", id:dup.id, prev:clone(dup) }); dup.year = yr; dup.yEst = est; lines.push(`Önemli gün güncellendi · ${ACOLL.gun.ad(dup)}`); } else skip.push(`${dup.name} için bu tarih zaten var`); return; }
       const x = { id:String(id), name, md, year:yr || null, yEst:!!(yr && est), kind }; db.days.push(x); undo.push({ k:"del2", tur:"gun", id:x.id }); lines.push(`Önemli gün · ${ACOLL.gun.ad(x)}`); }
     else if(t === "duzenle" || t === "tamamla"){ const tur = t === "tamamla" ? "yapilacak" : a.tur, C = ACOLL[tur], x = findRec(tur, a.id);
       if(!x){ skip.push(`${tur || "kayıt"} #${a.id}: bulunamadı`); return; }
@@ -6223,7 +6234,11 @@ $("#chatNew").onclick = () => { if(busy) return; chatArchive(); save(); renderCh
 $("#chatHistB").onclick = () => { chatOpenId = null; chatHistOpen(); };
 setInterval(chatAutoEnd, 5 * 60e3);
 
-$("#chatForm").onsubmit = async e => { e.preventDefault(); const inp = $("#chatInput"), text = inp.value.trim(); if(!text || busy) return;
+$("#chatForm").onsubmit = async e => { e.preventDefault(); const inp = $("#chatInput"), text = inp.value.trim();
+  if(chatPend.length){ const P = chatPend; chatPend = []; chatPendDraw(); P.forEach(p => p.u && setTimeout(() => URL.revokeObjectURL(p.u), 60000)); chatSendFiles(P.map(p => p.f), text); return; }
+  if(!text || busy) return;
+  if(/(yanlış|hatalı).*(film|eklen)|görselden.*(yanlış|hatalı)|doğum günlerini filmlerden (sil|temizle)/i.test(text) && /(sil|temizle|kaldır|düzelt)/i.test(text)){ inp.value = ""; db.chat.push({me:true, text}); const n = imgBadList().length;
+    db.chat.push({ adv:currentAdv, text:n ? `Görselden yanlışlıkla eklenmiş ${n} kayıt buldum. Açılan pencerede silinecekleri seç.` : "Görselden yanlışlıkla eklenmiş film görünmüyor." }); save(); renderChat(); imgBadCheck(true); return; }
   inp.value = ""; chatAutoEnd(); if(!db.chat.length) db.chatStart = Date.now(); db.chatLast = Date.now(); db.chat.push({me:true, text}); save(); renderChat(); renderChatHistB();
   $("#status").textContent = "DÜŞÜNÜYOR"; speakTarget = .4; busy = true;
   let r;
@@ -8893,7 +8908,7 @@ function ocrTitles(W, imgW){
       lines.sort((p,q) => q.y - p.y); let bottom = top, title = [];
       for(const l of lines){ if(bottom - l.b > H * 1.25 || title.length >= 3) break; const ws = l.ws.sort((p,q) => p.x - q.x);
         const conf = ws.reduce((s,z) => s + z.c, 0) / ws.length; if(conf < 40 && title.length) break; if(conf < 40) { bottom = l.y; continue; } title.unshift(ws.map(z => z.t).join(" ")); bottom = l.y; }
-      const t = ocrClean(title.join(" ")); if(t.length >= 2) out.push({ title:t, year:a.year || "", kind:a.kind, box:{ x0, x1, top, colH:colW * 1.8 } });
+      const t = ocrClean(title.join(" ")); if(t.length >= 2) out.push({ title:t, year:a.year || "", kind:a.kind, guess:!(a.tz || TYPE.test(a.z.t)), box:{ x0, x1, top, colH:colW * 1.8 } });
     });
   }
   return out;
@@ -8914,19 +8929,85 @@ async function imgFixTitle(it){ if(!navigator.onLine) return; const kind = it.ki
     const dg = t => (String(t).match(/\d+/g) || []).join(","); let best = null, bs = 0; c.filter(t => dg(t) === dg(it.title)).forEach(t => { const v = simT(t, it.title); if(v > bs){ bs = v; best = t; } });
     if(bs === 1){ if(best.toLocaleLowerCase("tr-TR") !== it.title.toLocaleLowerCase("tr-TR")){ it.ocr = it.title; it.title = best; it.fixed = true; } return; }   // yalnız harf işareti farkı (Kleöpatra → Kleopatra)
     if(best && bs >= .8){ it.ocr = it.title; it.title = best; it.fixed = true; return; } } catch(e){} } }
+/* görsel türünü anla: "1 Nis 2027", "25 yaşında" gibi satırlar çoksa bu bir önemli günler listesidir, film değil */
+const OD_MON = { oca:1, sub:2, şub:2, mar:3, nis:4, may:5, haz:6, tem:7, agu:8, ağu:8, eyl:9, eki:10, kas:11, ara:12 };
+function ocrLines(W){ W = W.filter(z => z.t && z.t.trim() && z.w > 0); const hs = W.map(z => z.h).sort((a,b) => a - b), H = hs[Math.floor(hs.length / 2)] || 20;
+  const L = []; W.slice().sort((a,b) => a.y - b.y).forEach(z => { const c = z.y + z.h / 2, l = L.find(l => Math.abs(l.c - c) < H * .6); if(l){ l.ws.push(z); l.c = (l.c * (l.ws.length - 1) + c) / l.ws.length; } else L.push({ c, ws:[z] }); });
+  return L.sort((a,b) => a.c - b.c).map(l => ({ y:l.c, t:l.ws.sort((a,b) => a.x - b.x).map(z => z.t).join(" ").replace(/\s+/g, " ").trim() })); }
+const OD_DATE = /(?:^|[^\d])(\d{1,2})\s*\.?\s*(oca|şub|sub|mar|nis|may|haz|tem|ağu|agu|eyl|eki|kas|ara)[a-zçğıöşü]*\.?\s*((?:19|20)\d{2})?/i;
+function ocrDates(W){ const L = ocrLines(W), out = []; let used = -1;
+  L.forEach((l, i) => { const m = l.t.toLocaleLowerCase("tr-TR").match(OD_DATE); if(!m) return; const md = dyMd(`${OD_MON[m[2].toLocaleLowerCase("tr-TR")]}-${+m[1]}`); if(!md) return;
+    const clean = t => t.replace(/(\d{1,3})\s*yaş[a-zçğıöşü]*/gi, " ").replace(/(^|\s)\d{1,4}\s*(gün|gun)?(?=\s|$)/gi, " ").replace(/(^|\s)(gün|gun|kaldı|sonra)(?=\s|$)/gi, " ")
+      .replace(/[^A-Za-zÇĞİÖŞÜçğıöşü0-9 '’.-]/g, " ").replace(/\s+/g, " ").trim().replace(/^(?:[a-zçğıöşü0-9]\s+|[-.'’]+\s*)+/, "").trim();
+    let name = "", age = null; { const rest = l.t.replace(new RegExp(OD_DATE.source, "i"), " "), am = rest.match(/(\d{1,3})\s*yaş/i), c = clean(rest); if(c.length >= 2 && /[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(c)){ name = c; if(am) age = +am[1]; } }
+    if(!name) for(let j = i - 1; j > used && j >= i - 3; j--){ const t = L[j].t; if(OD_DATE.test(t.toLocaleLowerCase("tr-TR")) || /önemli tarih|önemli gün|takvime ekle|\+\s*tarih/i.test(t)) break;
+      const am = t.match(/(\d{1,3})\s*yaş/i); if(am && age == null) age = +am[1]; const c = clean(t); if(c.length >= 2 && /[A-Za-zÇĞİÖŞÜçğıöşü]{2}/.test(c)){ name = c; break; } }
+    used = i; name = name.replace(/^[A-Za-zÇĞİÖŞÜçğıöşü]{1,2}\s+(?=[A-Za-zÇĞİÖŞÜçğıöşü]{2})/, "");   // baştaki simge çoğu zaman "İN", "e" gibi okunur
+    if(name.length > 2 && name === name.toLocaleUpperCase("tr-TR")) name = name.toLocaleLowerCase("tr-TR").replace(/(^|\s)(\S)/g, (_, a, c) => a + c.toLocaleUpperCase("tr-TR"));
+    if(!name || name.length > 40) return;
+    out.push({ name:name.charAt(0).toLocaleUpperCase("tr-TR") + name.slice(1), md, age, ny:m[3] ? +m[3] : null, kind:/yıl ?dönüm/i.test(name) ? "yildonumu" : "dogum", on:true }); });
+  return out; }
+function ocrIsDates(W, found){ const D = ocrDates(W), txt = ocrLines(W).map(l => l.t).join(" ").toLocaleLowerCase("tr-TR");
+  return D.length >= 2 && (D.length >= Math.ceil((found || []).length * .6) || /yaşında|önemli tarih|önemli gün|doğum/.test(txt)) ? D : null; }
+function dyImgPreview(D){ const B = $("#impBox"); $("#imp").classList.add("on");
+  D.forEach(x => { const d = (db.days || []).find(y => normT(y.name) === normT(x.name) && y.md === x.md); x.dup = !!d; if(d) x.on = false; });
+  const draw = () => { B.innerHTML = `<h3>Görselde ${D.length} tarih buldum</h3><div class="muted">Bunlar <b>Önemli günler</b>'e eklenecek. Adları ve günleri kontrol et.</div>
+    <div class="imgrows">${D.map((x, i) => { const [mo, d] = x.md.split("-").map(Number); return `<div class="rw"><input type="checkbox" data-i="${i}" ${x.on ? "checked" : ""}><div style="flex:1;min-width:0"><div class="imgrow">
+      <input data-n="${i}" value="${esc(x.name)}"><select data-d="${i}" style="width:auto">${Array.from({ length:31 }, (_, k) => `<option${k + 1 === d ? " selected" : ""}>${k + 1}</option>`).join("")}</select>
+      <select data-m="${i}" style="width:auto">${K_MON.map((n, k) => `<option value="${k + 1}"${k + 1 === mo ? " selected" : ""}>${n}</option>`).join("")}</select>
+      <input data-a="${i}" value="${x.age ?? ""}" placeholder="yaş" inputmode="numeric" style="width:58px" title="Bugünkü yaşı (biliyorsan)">
+      <select data-k="${i}" style="width:auto">${Object.entries(DY_KIND).map(([k, [ic, l]]) => `<option value="${k}"${x.kind === k ? " selected" : ""}>${ic} ${l}</option>`).join("")}</select></div>
+      <small class="muted">${x.dup ? "<b>Önemli günlerde zaten var</b>" : x.age != null ? "Yaş bugünkü yaş sayılır, doğum yılı tahmini işaretlenir" : ""}</small></div></div>`; }).join("")}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">${dyImgPreview.lib ? `<button id="impLib" title="Bunlar aslında film/dizi/kitapsa">Yanlış: bunlar film/dizi/kitap</button><span style="flex:1"></span>` : ""}<button id="impNo">Vazgeç</button><button class="primary" id="impGo">${D.filter(x => x.on).length} tarihi ekle</button></div>`;
+    const cnt = () => B.querySelector("#impGo").textContent = D.filter(x => x.on).length + " tarihi ekle";
+    B.querySelectorAll("[data-i]").forEach(c => c.onchange = () => { D[c.dataset.i].on = c.checked; cnt(); });
+    B.querySelectorAll("[data-n]").forEach(c => c.oninput = () => D[c.dataset.n].name = c.value);
+    const setMd = i => { const md = dyMd(`${B.querySelector(`[data-m="${i}"]`).value}-${B.querySelector(`[data-d="${i}"]`).value}`); if(md) D[i].md = md; };
+    B.querySelectorAll("[data-d],[data-m]").forEach(c => c.onchange = () => setMd(c.dataset.d ?? c.dataset.m));
+    B.querySelectorAll("[data-a]").forEach(c => c.oninput = () => { const v = c.value.replace(/\D/g, "").slice(0, 3); D[c.dataset.a].age = v ? +v : null; });
+    B.querySelectorAll("[data-k]").forEach(c => c.onchange = () => D[c.dataset.k].kind = c.value);
+    B.querySelector("#impNo").onclick = () => $("#imp").classList.remove("on");
+    if(B.querySelector("#impLib")) B.querySelector("#impLib").onclick = () => { const it = dyImgPreview.lib; if(it) imgPreview(it.items, it.want); };
+    B.querySelector("#impGo").onclick = () => { const acts = D.filter(x => x.on && x.name.trim()).map(x => ({ t:"gun", ad:x.name.trim(), tarih:x.md, tur:x.kind, ...(x.age != null ? { yas:x.age, tahmini:true } : {}) }));
+      const r = applyActs(acts); save(); renderDays(); renderToday();
+      B.innerHTML = `<h3>${r.lines.length} tarih Önemli günler'e eklendi</h3><div class="muted" style="line-height:1.6">${r.lines.map(esc).join("<br>")}${r.skip.length ? "<br>Atlananlar: " + r.skip.map(esc).join("; ") : ""}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:14px">${r.undo.length ? `<button id="impUndo">Geri al</button>` : ""}<button id="impSee">Önemli günler'e git</button><button class="primary" id="impOk">Tamam</button></div>`;
+      if($("#impUndo")) $("#impUndo").onclick = () => { undoActs(r.undo); save(); renderDays(); renderToday(); $("#imp").classList.remove("on"); };
+      $("#impSee").onclick = () => { $("#imp").classList.remove("on"); showView("days"); }; $("#impOk").onclick = () => $("#imp").classList.remove("on"); }; };
+  draw(); }
+/* eski hatayla görselden film diye eklenmiş doğum günü satırları ("… 25 yaşında", gelecek yıl): bir kez göster, Kullanıcı seçip silsin */
+function imgBadList(){ const ny = +yearNow(); return (db.media || []).filter(m => /Görselden/.test(m.src || "") && (/\d\s*ya[sş]/i.test(m.title || "") || +m.year > ny)); }
+function imgBadCheck(force){ const L = imgBadList(); if(!L.length){ if(force) imgFail("Temiz", "Görselden yanlışlıkla eklenmiş film görünmüyor."); return; }
+  const sig = L.map(m => m.id).sort().join(","); if(!force && (db.imgBadSeen === sig || imgBadCheck.shown === sig)) return; if($("#imp").classList.contains("on")) return setTimeout(() => imgBadCheck(force), 5000);
+  imgBadCheck.shown = sig; const B = $("#impBox"); $("#imp").classList.add("on"); const on = L.map(() => true);
+  B.innerHTML = `<h3>Yanlışlıkla film olarak eklenmiş olabilir</h3><div class="muted">Bu ${L.length} kayıt görselden eklendi ama film gibi durmuyor (yaş yazıyor ya da yılı ${yearNow()}'dan ileri). Silmek istediklerini işaretli bırak. Başka hiçbir kayda dokunulmaz.</div>
+    <div class="imgrows">${L.map((m, i) => `<label class="rw" style="cursor:pointer"><input type="checkbox" data-b="${i}" checked><div style="flex:1"><b>${esc(m.title)}</b> <span class="muted">${esc(m.type === "dizi" ? "Dizi" : "Film")}${m.year ? " · " + esc(m.year) : ""}</span></div></label>`).join("")}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="ibKeep">Hepsi kalsın</button><button class="primary" id="ibDel">Seçilenleri sil (${L.length})</button></div>`;
+  B.querySelectorAll("[data-b]").forEach(c => c.onchange = () => { on[c.dataset.b] = c.checked; $("#ibDel").textContent = `Seçilenleri sil (${on.filter(Boolean).length})`; });
+  $("#ibKeep").onclick = () => { db.imgBadSeen = sig; save(); $("#imp").classList.remove("on"); };
+  $("#ibDel").onclick = () => { const del = L.filter((_, i) => on[i]), keep = L.filter((_, i) => !on[i]), pos = del.map(m => db.media.indexOf(m));
+    db.media = db.media.filter(m => !del.includes(m)); db.imgBadSeen = keep.map(m => m.id).sort().join(","); save(); try { renderLibrary(); } catch(e){}
+    B.innerHTML = `<h3>${del.length} kayıt silindi</h3><div class="muted">${del.map(m => esc(m.title)).join(", ") || "—"}</div><div class="row" style="justify-content:flex-end;margin-top:14px"><button id="ibUndo">Geri al</button><button class="primary" id="ibOk">Tamam</button></div>`;
+    $("#ibUndo").onclick = () => { del.forEach((m, k) => db.media.splice(Math.min(pos[k], db.media.length), 0, m)); db.imgBadSeen = sig; save(); try { renderLibrary(); } catch(e){} $("#imp").classList.remove("on"); };
+    $("#ibOk").onclick = () => $("#imp").classList.remove("on"); }; }
 function imgBox(h, t){ const B = $("#impBox"); $("#imp").classList.add("on"); B.innerHTML = `<h3>${esc(h)}</h3><p class="muted">${esc(t)}</p>`; }
 function imgFail(h, t){ imgBox(h, t); $("#impBox").insertAdjacentHTML("beforeend", `<div class="row" style="justify-content:flex-end"><button id="impX">Tamam</button></div>`); $("#impX").onclick = () => $("#imp").classList.remove("on"); }
 async function imgImport(files, hint){ files = [...files].filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp|gif)$/i.test(f.name || ""));
   if(!files.length) return;
   if(typeof ocrRun !== "function") return imgFail("Görsel okunamıyor", "Görselden ekleme yeni MERKEZ uygulamasında çalışıyor.");
   const kind = imgKindHint(hint), want = /izledi|izlediğim|okudu|okuduğum|bitirdi/i.test(hint || "") ? "done" : /izleyece|izlenecek|okuyaca|okunacak/i.test(hint || "") ? "plan" : null;
-  const all = [];
+  const all = [], dates = [], libAlt = [];
   for(const f of files){ imgBox("Görsel okunuyor…", f.name || "görsel"); let buf;
     try { buf = await f.arrayBuffer(); } catch(e){ return imgFail("Bu görseli alamadım", "Fotoğraflar uygulamasından sürükleyince Mac dosyayı vermeyebiliyor. Fotoğraflar'da görseli seçip ⌘C yap, burada ⌘V ile yapıştır."); }
-    try { const R = await ocrRun(new Blob([buf], { type:f.type || "image/png" }), t => imgBox("Görsel okunuyor…", t)); const found = ocrTitles(R.words, R.width); ocrRate(R.words, found); await ocrRateMore(R, found); all.push(...found); }
+    try { const R = await ocrRun(new Blob([buf], { type:f.type || "image/png" }), t => imgBox("Görsel okunuyor…", t)); const found = ocrTitles(R.words, R.width);
+      const D = /film|dizi|kitap|izle|oku/i.test(hint || "") ? null : (/doğum|önemli|tarih|günlere|günleri/i.test(hint || "") ? ocrDates(R.words) : ocrIsDates(R.words, found));
+      if(D && D.length){ dates.push(...D); libAlt.push(...found); continue; }
+      if(/doğum|önemli|tarih|günlere|günleri/i.test(hint || "") && !/film|dizi|kitap/i.test(hint || "")) return imgFail("Görselde tarih bulamadım", "Önemli günler için görselde ad ve tarih (ör. \"1 Nis 2027\") okunamadı. Daha net bir ekran görüntüsü dene ya da sohbete yaz: \"Ayşe'nin doğum günü 1 nisan\".");
+      ocrRate(R.words, found); await ocrRateMore(R, found); all.push(...found); }
     catch(e){ return imgFail("Görsel okunamadı", String(e && e.message || e)); } }
+  if(dates.length && !all.length){ libAlt.forEach(it => { if(kind) it.kind = kind; else if(it.kind === "kitap") it.kind = "books"; it.guess = true; }); dyImgPreview.lib = libAlt.length ? { items:libAlt, want } : null; dyImgPreview(dates); return dates; }
   if(!all.length) return imgFail("Görselde ad bulamadım", "Yazılar okunamadı ya da liste biçiminde değil. Daha net bir ekran görüntüsüyle dene.");
-  all.forEach(it => { if(kind) it.kind = kind; else if(it.kind === "kitap") it.kind = "books"; });
+  all.forEach(it => { if(kind){ it.kind = kind; it.guess = false; } else if(it.kind === "kitap") it.kind = "books"; });
   imgBox("Adlar Vikipedi'de doğrulanıyor…", all.length + " kayıt"); await Promise.all(all.map(it => imgFixTitle(it)));
   imgPreview(all, want); return all; }
 function imgStatus(kind, want, it){ const S = kind === "books" ? LIBST.kitap : LIBST[kind]; return want === "plan" ? S[0] : want === "done" || it.r10 ? S[2] : S[0]; }
@@ -8941,7 +9022,7 @@ function imgUpd(x, it){ const u = [];
   return u; }
 function imgPreview(items, want){ const B = $("#impBox"); $("#imp").classList.add("on");
   items.forEach(it => { const d = imgDup(it); it.on = !d || imgUpd(d, it).length > 0; it.st = imgStatus(it.kind, want, it); });
-  const draw = () => { B.innerHTML = `<h3>Görselde ${items.length} kayıt buldum</h3><div class="muted">Adları kontrol et, gerekirse düzelt. İşaretliler eklenecek.</div>
+  const draw = () => { B.innerHTML = `<h3>Görselde ${items.length} kayıt buldum</h3><div class="muted">Bunlar <b>Kütüphane</b>'ye eklenecek. Adları kontrol et, gerekirse düzelt. İşaretliler eklenecek.</div>${items.some(x => x.guess) ? `<div class="imgwarn">Görselde "film / dizi / kitap" yazmıyordu, film saydım. Yanlışsa satırdaki türü değiştir ya da vazgeç.</div>` : ""}
     <div class="imgrows">${items.map((it, i) => { const d = imgDup(it); return `<div class="rw"><input type="checkbox" data-i="${i}" ${it.on ? "checked" : ""}><div style="flex:1;min-width:0">
       <div class="imgrow"><input data-t="${i}" value="${esc(it.title)}"><input data-y="${i}" value="${esc(it.year || "")}" placeholder="yıl" inputmode="numeric" style="width:64px">
       <select data-k="${i}">${[["film","Film"],["dizi","Dizi"],["books","Kitap"]].map(([v,l]) => `<option value="${v}" ${it.kind === v ? "selected" : ""}>${l}</option>`).join("")}</select>
@@ -9250,19 +9331,28 @@ document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const q =
   else if(q === "journal") showView("journal");
   else if(q === "shop"){ showView("shop"); setTimeout(() => { const i = $("#sAdd"); if(i) i.focus(); }, 120); } });
 $("#chatSave").onclick = chatExtract;
-function renderAll(){ meetApply(); mobileSync(); renderBackup(); renderCareer(); renderModels(); renderSuggestions(); renderInsights(); renderChat(); renderJournal(); renderGoals(); renderFinance(); renderInvest(); renderLibrary(); renderToday(); renderDays(); renderHabits(); renderWeekly(); renderProfile(); renderShop(); renderMeet(); const dueN = renderDecisions();
+function renderAll(){ clearTimeout(renderAll.ib); renderAll.ib = setTimeout(() => imgBadCheck(), 4000); meetApply(); mobileSync(); renderBackup(); renderCareer(); renderModels(); renderSuggestions(); renderInsights(); renderChat(); renderJournal(); renderGoals(); renderFinance(); renderInvest(); renderLibrary(); renderToday(); renderDays(); renderHabits(); renderWeekly(); renderProfile(); renderShop(); renderMeet(); const dueN = renderDecisions();
   if(dueN) $("#todayNudge").insertAdjacentHTML("beforeend", ` <span class="nudge">Sonucu sorulacak ${dueN} kararın var <button class="small" onclick="showView('decisions')">Bak</button></span>`); }
 setInterval(() => $("#clock").textContent = new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}), 1000);
-applyFixed(); chatAutoEnd(); renderAdvisors(); renderAll(); renderChatHistB(); loadJournalForm(); checkEmbeddedImport();
+applyFixed(); chatAutoEnd(); renderAdvisors(); renderAll(); renderChatHistB(); loadJournalForm(); checkEmbeddedImport(); setTimeout(() => imgBadCheck(), 6000);
 $("#bookWebOn").checked = bookWeb(); $("#bookWebOn").onchange = () => LS.setItem(KEY + "-bookweb", $("#bookWebOn").checked ? "1" : "0");
 $("#stmtFile2").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if(fs.length) importStatements(fs); };
 (() => { const z = $("#dropZ"), sec = $("#finance");
   sec.addEventListener("dragover", e => { e.preventDefault(); z.classList.add("over"); });
   sec.addEventListener("dragleave", e => { if(!sec.contains(e.relatedTarget)) z.classList.remove("over"); });
   sec.addEventListener("drop", e => { e.preventDefault(); z.classList.remove("over"); const fs = [...(e.dataTransfer.files || [])]; if(fs.length) importStatements(fs); }); })();
-function chatFiles(fs){ if(!fs.length) return; chatAutoEnd(); if(!db.chat.length) db.chatStart = Date.now(); db.chatLast = Date.now();
-  const img = fs.filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp|gif)$/i.test(f.name || "")), st = fs.filter(f => !img.includes(f)), hint = ($("#chatInput") || {}).value || "";
-  db.chat.push({ me:true, text:"📎 " + fs.map(f => f.name || "görsel").join(", ") + (img.length && hint.trim() ? " · " + hint.trim().slice(0, 200) : "") }); if(img.length && hint.trim() && $("#chatInput")) $("#chatInput").value = "";
+/* görsel/dosya hemen okunmaz: yazma kutusunun üstünde bekler, Kullanıcı altına ne yapılacağını yazıp Gönder'e basınca işlenir */
+let chatPend = [];
+function chatPendDraw(){ const el = $("#chatPend"); if(!el) return; el.hidden = !chatPend.length;
+  el.innerHTML = chatPend.map((p, i) => `<div class="cpi" title="${esc(p.f.name || "görsel")}">${p.u ? `<img src="${p.u}" alt="">` : `<span>📄<small>${esc((p.f.name || "dosya").slice(0, 18))}</small></span>`}<button type="button" data-x="${i}" title="Kaldır">✕</button></div>`).join("")
+    + (chatPend.length ? `<div class="cph muted">Altına ne yapılacağını yaz (ör. "önemli günlere ekle", "izlediğim filmler") ve Gönder'e bas. Boş gönderirsen türünü ben anlarım, eklemeden önce sorarım.</div>` : "");
+  el.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { const p = chatPend.splice(+b.dataset.x, 1)[0]; if(p && p.u) URL.revokeObjectURL(p.u); chatPendDraw(); }); }
+function chatFiles(fs){ fs = [...fs]; if(!fs.length) return;
+  fs.forEach(f => chatPend.push({ f, u:/^image\//.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name || "") ? URL.createObjectURL(f) : "" }));
+  chatPendDraw(); const i = $("#chatInput"); if(i) i.focus(); }
+function chatSendFiles(fs, hint0){ if(!fs.length) return; chatAutoEnd(); if(!db.chat.length) db.chatStart = Date.now(); db.chatLast = Date.now();
+  const img = fs.filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp|gif)$/i.test(f.name || "")), st = fs.filter(f => !img.includes(f)), hint = String(hint0 || "");
+  db.chat.push({ me:true, text:"📎 " + fs.map(f => f.name || "görsel").join(", ") + (hint.trim() ? " · " + hint.trim().slice(0, 200) : "") }); if($("#chatInput")) $("#chatInput").value = "";
   save(); renderChat(); if(st.length) importStatements(st); if(img.length) imgImport(img, hint); }
 $("#chatFile").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; chatFiles(fs); };
 (() => { const h = $("#home"); if(!h) return; h.addEventListener("dragover", e => { if([...(e.dataTransfer.types || [])].includes("Files")){ e.preventDefault(); h.classList.add("dropon"); } });
