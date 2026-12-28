@@ -9246,6 +9246,7 @@ function qNumAt(toks, i){ // "5", "5inde", "besinde", "on besinde", "yirmi ikisi
 function qWhen(n){ const td = today(), ym = td.slice(0, 7), toks = n.split(" "), end = s => qDayIn(s.slice(0, 7), 31);
   const R = (from, to, label, kind) => ({ from, to, label, kind:kind || (from === to ? "day" : "range") });
   let m;
+  if(/\byakinda\b|\byakin zaman|\bonumuzdeki gunler|\bbu aralar|\bgundemim|\byaklasan\b|\bsiradaki\b/.test(n)) return R(td, qDate(td, 14), "önümüzdeki 2 hafta", "soon");
   if(/\bobur gun|\bobur gun|\berte?si gun/.test(n)) return R(qDate(td, 2), qDate(td, 2), "öbür gün");
   if(/\byarin\b|\byarn\b/.test(n)) return R(qDate(td, 1), qDate(td, 1), "yarın");
   if(/\bbugun|\bbu gun\b|\bbugn/.test(n)) return R(td, td, "bugün");
@@ -9340,7 +9341,7 @@ const QT = [
   ["kalan", /kalan|ne kadar kaldi|ne kaldi|bakiye|birikim|tasarruf|ne kadar param|kac param|param var|net durum|elimde|cebimde|artti|artan/],
   ["yemek", /yemek kart|setcard|multinet|ticket|sodexo|pluxee/],
   ["gun", /dogum gun|dogumgun|dogum tarih|\bdogdu|\bdogmus|yas(i|in|ina|inda|ini)\b|kac yas|yil donum|yildonum|onemli gun|onemli tarih|ozel gun|anma/],
-  ["gorev", /yapilacak|yapmam gereken|yapacagim|gorev|isler|islerim|to ?do|hatirlat|ne yapmaliyim|ne yapmam lazim|ne isim var|planim/],
+  ["gorev", /yapilacak|yapmam gerek|yapmam lazim|yapmaliyim|\bislerim|\bisler\b|yapmam gereken|yapacagim|gorev|isler|islerim|to ?do|hatirlat|ne yapmaliyim|ne yapmam lazim|ne isim var|planim/],
   ["aliskanlik", /aliskanlik|tik|gunluk|seri|kac kere|kac kez|kac gun|yapmis miyim|yaptim mi|kac defa/],
   ["hedef", /hedef|amac|plan(im|lar)/],
   ["karar", /karar/],
@@ -9348,18 +9349,18 @@ const QT = [
   ["istek", /istek|alisveris|almak ist|alacagim|almam gereken|alinacak|sepet|wishlist|satin al/],
   ["yatirim", /yatirim|portfoy|altin|hisse|bitcoin|btc|kripto|temettu|borsa|dolar|doviz/],
   ["kariyer", /kariyer|isim\b|sirket|unvan|is yeri|isyeri|calistigim|ise basla|maas artis|\bzam\b|ne is yap|is yapiyorum|hangi is|nerede calis|unvan/],
-  ["ozet", /ozet|durum(um)? ne|nasil gidiyor|genel durum|bugun ne var|neler var|gunum|bu hafta ne var|ne var ne yok|rapor/]];
+  ["ozet", /ozet|gundemim|ne var\b|neler var|durum(um)? ne|nasil gidiyor|genel durum|bugun ne var|neler var|gunum|bu hafta ne var|ne var ne yok|rapor/]];
 function qTopics(n){ return QT.filter(([, r]) => r.test(n)).map(([k]) => k); }
 function qIsQ(raw, n){ return /\?/.test(raw) || /\b(kac|kaca|kacta|kacinci|ne kadar|nekadar|ne zaman|nezaman|hangi|hangisi|hangileri|neler|nedir|ne var|neydi|nerede|var mi|varmi|yok mu|mi|mu|misin|miyim|mudur|midir|goster|listele|soyle|soyler misin|ozetle|ozet|hatirlat bana|kaldi mi|bitti mi|ne durumda|nasil)\b/.test(n)
-  || /\b(ne|nedir)$/.test(n) || /\b(en sevdigim|en iyi|izledigim|okudugum|izleyecegim|okuyacagim|izlemedigim|harcadigim|odedigim|yaklasan|kalan borc|listem|listemde|listesi)\b/.test(n) || /^\S*(lerim|larim)$/.test(n) || /\b\w+(lerim|larim)$/.test(n) && n.split(" ").length <= 3 || /^(bugun|yarin|bu hafta|bu ay|haftaya|ayin)\b.*\b(ne|var)\b/.test(n); }
+  || /\b(ne|nedir)$/.test(n) || /\b(en sevdigim|en iyi|izledigim|okudugum|izleyecegim|okuyacagim|izlemedigim|harcadigim|odedigim|yaklasan|kalan borc|listem|listemde|listesi)\b/.test(n) || /^\S*(lerim|larim)$/.test(n) || /\b\w+(lerim|larim)$/.test(n) && n.split(" ").length <= 3 || /^(bugun|yarin|bu hafta|bu ay|haftaya|ayin)\b.*\b(ne|var)\b/.test(n) || /\bne (yapmam|yapmaliyim|yapayim|yapacagim|var)\b|\b(ne|neler)\b.*\b(lazim|gerekiyor|gerek)\b|\bneler\b/.test(n); }
 
 function qDays(n, W){ const S = dySorted(); if(!S.length) return "Önemli günlere henüz kimse eklenmemiş. Sohbete \"Ayşe'nin doğum günü 3 mart\" gibi yazabilirsin.";
   const one = qFind(n, S.map(s => s.x)); const row = ({ x, I }) => `${x.name}: ${dyDate(I.nx)} (${I.left === 0 ? "bugün" : I.left === 1 ? "yarın" : I.left + " gün sonra"})${dyAgeTxt(x, I) ? ", " + dyAgeTxt(x, I) : ""}`;
   if(one){ const s = S.find(s => s.x === one); return `${(DY_KIND[one.kind] || ["", ""])[1]}: ${row(s)}.${one.yEst ? " Yaş tahmini." : ""}`; }
-  let L = S; if(W) L = S.filter(({ I }) => I.nx >= W.from && I.nx <= W.to);
+  if(W && W.kind === "soon") W = null; let L = S; if(W) L = S.filter(({ I }) => I.nx >= W.from && I.nx <= W.to);
   if(W && !L.length) return `${cap(W.label)} kayıtlı önemli gün yok. En yakını: ${row(S[0])}.`;
   return `${W ? cap(W.label) : "Yaklaşan önemli günler"}:\n${L.slice(0, W ? 20 : 5).map(s => "• " + row(s)).join("\n")}`; }
-function qTasks(n, W){ const O = taskOpen(); if(/bitti|tamamla|yaptigim|bitirdi/.test(n)){ const D = db.tasks.filter(t => t.done); return D.length ? `Tamamlanan ${D.length} iş var. Son: ${D.slice(-3).map(t => t.text).join(", ")}.` : "Tamamlanmış iş yok."; }
+function qTasks(n, W){ if(W && W.kind === "soon") W = null; const O = taskOpen(); if(/bitti|tamamla|yaptigim|bitirdi/.test(n)){ const D = db.tasks.filter(t => t.done); return D.length ? `Tamamlanan ${D.length} iş var. Son: ${D.slice(-3).map(t => t.text).join(", ")}.` : "Tamamlanmış iş yok."; }
   let L = O; if(W) L = O.filter(t => t.due && t.due >= (W.kind === "day" ? W.from : "0000") && t.due <= W.to);
   const late = O.filter(t => t.due && t.due < today());
   if(!O.length) return "Açık yapılacak işin yok.";
