@@ -9684,6 +9684,7 @@ async function sPull(){ const ref = await gh("/git/ref/heads/main", { headers:SY
   const com = await gh("/git/commits/" + head), tree = await gh("/git/trees/" + com.tree.sha + "?recursive=1");
   if(tree.truncated) throw new Error("depo çok büyük");
   const R = {}; (tree.tree || []).forEach(t => { if(t.type === "blob" && t.path.startsWith("d/") && t.path.endsWith(".m")) R[sIdOf(t.path)] = t.sha; });
+  const PS = {}; (tree.tree || []).forEach(t => { if(t.type === "blob" && /^p\/[^/]+\.m$/.test(t.path)) PS[t.path.slice(2, -2)] = t.sha; });   // "neden" görselleri (neden.js)
   const B = SY.base.docs, ch = [];
   const ids = Object.keys(R).filter(id => !B[id] || B[id].sha !== R[id]);
   for(let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async id => { const b = await gh("/git/blobs/" + R[id]); const j = cCanon(JSON.parse(await sDec(b.content))); ch.push([id, R[id], j]); }));
@@ -9692,7 +9693,11 @@ async function sPull(){ const ref = await gh("/git/ref/heads/main", { headers:SY
   const WQ = (tree.tree || []).filter(t => t.type === "blob" && /^w\/[^/]+\.t$/.test(t.path)).map(t => t.path).sort();
   SY.wDel = WQ; SY.base.wSeen = SY.base.wSeen || {};
   if(SY.base.join && !Object.keys(R).length) delete SY.base.join;   // depoda kayıt yoksa bu cihazdakini silme, gönder
-  SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join; SY.base.head = head; SY.base.tree = com.tree.sha;
+  /* bu cihaz depoya ilk kez bağlanıyor: kütüphane ve "neden" kayıtları silinmesin, gelenlerle birleşsin */
+  const keep = SY.base.join ? JSON.parse(JSON.stringify({ media:db.media || [], books:db.books || [], pics:db.pics || [], why:db.why || [] })) : null;
+  SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join;
+  if(keep){ db = sJoinImport(keep, db); try { LS.setItem(KEY, JSON.stringify(db)); } catch(e){} cRenderSafe(); }
+  SY.base.pics = PS; SY.base.head = head; SY.base.tree = com.tree.sha;
   let wn = 0; WQ.forEach(p => { if(SY.base.wSeen[p]) return; SY.base.wSeen[p] = 1; const m = p.match(/^w\/(\d{8})(?:-?\d{4,6})?-([a-z]\d{1,3})\.t$/i);
     if(m && typeof hbWidget === "function"){ try { if(hbWidget(m[2].toLowerCase(), m[1].slice(0,4) + "-" + m[1].slice(4,6) + "-" + m[1].slice(6,8))) wn++; } catch(e){} } });
   if(wn){ try { save(); renderHabits(); renderToday(); } catch(e){} }
@@ -9723,20 +9728,21 @@ function sMerge(ch){ if(!ch.length) return false; const L = cDocs(db), next = { 
 async function sPush(){ const L = cDocs(db), B = SY.base.docs, up = [], del = [];
   Object.entries(L).forEach(([id, j]) => { if(!B[id] || B[id].j !== j) up.push([id, j]); }); Object.keys(B).forEach(id => { if(!(id in L)) del.push(id); });
   const wDel = (SY.wDel || []).filter(p => SY.base.wSeen && SY.base.wSeen[p]);
-  if(!up.length && !del.length && !wDel.length) return 0;
+  const pu = typeof whyUp === "function" ? await whyUp() : [];   // görsel ile kaydı aynı anda gider
+  if(!up.length && !del.length && !wDel.length && !pu.length) return 0;
   const items = [];
   for(let i = 0; i < up.length; i += 6) await Promise.all(up.slice(i, i + 6).map(async ([id, j]) => { const b = await gh("/git/blobs", { method:"POST", body:{ content:await sEnc(j), encoding:"base64" } }); items.push({ id, j, sha:b.sha }); }));
-  const tree = await gh("/git/trees", { method:"POST", body:{ base_tree:SY.base.tree, tree:items.map(x => ({ path:sPath(x.id), mode:"100644", type:"blob", sha:x.sha })).concat(del.map(id => ({ path:sPath(id), mode:"100644", type:"blob", sha:null }))).concat(wDel.map(p => ({ path:p, mode:"100644", type:"blob", sha:null }))) } });
+  const tree = await gh("/git/trees", { method:"POST", body:{ base_tree:SY.base.tree, tree:items.map(x => ({ path:sPath(x.id), mode:"100644", type:"blob", sha:x.sha })).concat(pu.map(x => ({ path:"p/" + x.id + ".m", mode:"100644", type:"blob", sha:x.sha }))).concat(del.map(id => ({ path:sPath(id), mode:"100644", type:"blob", sha:null }))).concat(wDel.map(p => ({ path:p, mode:"100644", type:"blob", sha:null }))) } });
   const com = await gh("/git/commits", { method:"POST", body:{ message:"merkez " + new Date().toISOString(), tree:tree.sha, parents:[SY.base.head] } });
   await gh("/git/refs/heads/main", { method:"PATCH", body:{ sha:com.sha, force:false } });
-  SY.base.head = com.sha; SY.base.tree = tree.sha; SY.etag = ""; items.forEach(x => B[x.id] = { sha:x.sha, j:x.j }); del.forEach(id => delete B[id]);
+  SY.base.head = com.sha; SY.base.tree = tree.sha; SY.etag = ""; SY.base.pics = SY.base.pics || {}; pu.forEach(x => SY.base.pics[x.id] = x.sha); items.forEach(x => B[x.id] = { sha:x.sha, j:x.j }); del.forEach(id => delete B[id]);
   if(wDel.length){ wDel.forEach(p => delete SY.base.wSeen[p]); SY.wDel = (SY.wDel || []).filter(p => !wDel.includes(p)); } sSaveBase(); return up.length + del.length + wDel.length; }
 async function sSync(){ if(!SY.cfg || !SY.key) return; if(SY.busy){ SY.again = true; return; } SY.busy = true; clearTimeout(SY.retryT);
   let err = null;
   try { do { SY.again = false; await sPull(); let n = 0;
       for(let t = 0; t < 4; t++){ try { n = await sPush(); break; } catch(e){ if(e.status === 422 || e.status === 409){ SY.etag = ""; await sPull(); continue; } throw e; } }
     } while(SY.again);
-    SY.fails = 0; SY.ok = true; sMsg("✓ Eşitlendi");
+    SY.fails = 0; SY.ok = true; sMsg("✓ Eşitlendi"); if(typeof whySync === "function") whySync();
   } catch(e){ err = e; }
   finally { SY.busy = false; }
   if(err){ SY.fails++; const wait = Math.min(120000, 2000 * Math.pow(2, SY.fails - 1));
@@ -9765,7 +9771,7 @@ function sPanel(){ let P = document.getElementById("sPanel"); if(P) P.remove(); 
     <div id="spM" class="muted"></div></div>`;
   document.body.appendChild(P); const M = t => P.querySelector("#spM").textContent = t;
   P.querySelector(".spclose").onclick = () => P.remove();
-  P.querySelector("#spExp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type:"application/json" })); a.download = "merkez-yedek-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  P.querySelector("#spExp").onclick = () => whyBackup();   // görseller dahil (neden.js)
   const imp = d => { if(!d || typeof d !== "object" || !d.jobs) throw new Error("Bunda MERKEZ kayıtları yok");
       if(realLocal && !confirm("Gelen kayıtlar bu cihazdakilerle birleştirilsin mi? Bu cihazdaki kayıtlar silinmez.")) return;
       const n0 = { m:(db.media || []).length, b:(db.books || []).length }; db = sJoinImport(db, migrate(d)); save(); renderAll();
@@ -10096,6 +10102,204 @@ imgImport = async function(files, hint){ files = [...files]; let list; try { IMG
   catch(e){ return imgFail("Bu görseli alamadım", "Fotoğraflar uygulamasından sürükleyince Mac dosyayı vermeyebiliyor. Fotoğraflar'da görseli seçip ⌘C yap, burada ⌘V ile yapıştır."); } return imgRun(list, hint); };
 /* sürükleme bitince kesikli çerçeve kalmasın */
 ["drop", "dragend", "pointermove"].forEach(ev => addEventListener(ev, () => { const h = $("#home"); if(h && h.classList.contains("dropon")) h.classList.remove("dropon"); }, true));
+
+/* === NEDEN İZLEMEK / OKUMAK İSTİYORUM? (bağımsız sürüm) ===
+   Her film, dizi ve kitaba yazı ve birkaç görsel. Görseli olanın afişinde ok çıkar, basınca doğrudan görsel açılır.
+   Kullanıcı ekran görüntüsünü telefonundan sildiği için buradaki kopya TEK kopyadır. Bu yüzden:
+   - görsel ayrı veritabanında durur ve yazıldıktan sonra geri okunup denetlenir, ancak o zaman "eklendi" denir,
+   - eşitlemede görsel ile kaydı aynı commit'te gider (p/<id>.m, AES-GCM), depodan hiç silinmez,
+   - karta "ekran görüntüsünü silebilirsin" yalnız depoya ulaştıktan sonra yazılır.
+   db.pics: [{id, of:kayıt, k:tür, n:ad, w, h, at}]   db.why: [{id:kayıt, k, n, t:yazı}] */
+const WHY = { idb:null, url:new Map(), ix:null, busy:false, v:null }, WHY_MAX = 2000;
+const whyK = x => x.type || "books", whyI = x => String(x.id), whyAll = () => (db.media || []).concat(db.books || []);
+const whyDone = x => ["izlendi", "okundu"].includes(x.status);
+const whyTitle = x => { const k = whyK(x), d = whyDone(x) ? "istemiştin" : "istiyorsun"; return k === "books" ? `Neden bu kitabı okumak ${d}?` : `Neden bu ${k === "dizi" ? "diziyi" : "filmi"} izlemek ${d}?`; };
+
+/* --- görsel deposu: ayrı veritabanı (açılışta belleğe yüklenmesin) --- */
+function whyDb(){ return WHY.idb || (WHY.idb = new Promise((ok, no) => { const r = indexedDB.open("merkez-gorsel" + (new URLSearchParams(location.search).get("dev") || ""), 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("p"); r.onsuccess = () => ok(r.result); r.onerror = () => { WHY.idb = null; no(r.error); }; })); }
+async function whyTx(mode, f){ const d = await whyDb(); return new Promise((ok, no) => { const tx = d.transaction("p", mode), r = f(tx.objectStore("p")); tx.oncomplete = () => ok(r && r.result); tx.onerror = tx.onabort = () => no(tx.error || new Error("yazılamadı")); }); }
+const whyGet = id => whyTx("readonly", s => s.get(id)), whyKeys = () => whyTx("readonly", s => s.getAllKeys());
+async function whyPut(id, u8){ const buf = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength); await whyTx("readwrite", s => s.put({ buf, at:Date.now() }, id));
+  const b = await whyGet(id); if(!b || !b.buf || b.buf.byteLength !== buf.byteLength) throw new Error("görsel cihaza yazılamadı"); }
+async function whyUrl(id){ if(WHY.url.has(id)) return WHY.url.get(id); const b = await whyGet(id).catch(() => null); if(!b) return null; const u = URL.createObjectURL(new Blob([b.buf], { type:"image/jpeg" })); WHY.url.set(id, u); return u; }
+/* yazılar okunur kalsın: uzun kenar en çok 2000 px */
+async function whyShrink(blob){ const u = URL.createObjectURL(blob);
+  try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("bu görsel biçimi açılamadı, ekran görüntüsü olarak dene")); i.src = u; });
+    const k = Math.min(1, WHY_MAX / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .85)); if(!b || b.size < 100) throw new Error("görsel işlenemedi"); return { u8:new Uint8Array(await b.arrayBuffer()), w:c.width, h:c.height }; }
+  finally { URL.revokeObjectURL(u); } }
+
+/* --- kayıtlar. Kayıt silinip yeniden eklenirse ya da iki cihazda ayrı eklenmişse tür + addan bulunur. --- */
+function whyIx(){ if(WHY.ix) return WHY.ix; const ids = new Set(whyAll().map(whyI)), P = new Map(), T = new Map(), add = (m, k, v) => m.has(k) ? m.get(k).push(v) : m.set(k, [v]), key = o => ids.has(o) ? null : 1;
+  (db.pics || []).forEach(p => add(P, key(p.of) ? p.k + "|" + normT(p.n) : p.of, p)); (db.why || []).forEach(w => add(T, key(w.id) ? w.k + "|" + normT(w.n) : w.id, w));
+  WHY.ix = { P, T }; queueMicrotask(() => WHY.ix = null); return WHY.ix; }
+const whyOf = (m, x) => { const t = normT(x.title); return (m.get(whyI(x)) || []).concat(t && m.get(whyK(x) + "|" + t) || []); };
+const whyPics = x => whyOf(whyIx().P, x).slice().sort((a, b) => a.at - b.at);
+const whyText = x => whyOf(whyIx().T, x).map(w => w.t).filter(Boolean).join("\n");
+const whyHas = x => !!x && (whyPics(x).length > 0 || !!whyText(x));
+function whySetText(x, t){ WHY.ix = null; const rs = whyOf(whyIx().T, x); let r = rs.find(w => w.id === whyI(x)); const prev = r ? r.t : ""; if(!r){ if(!t && !rs.length) return ""; r = { id:whyI(x), k:whyK(x), n:x.title, t:"" }; (db.why = db.why || []).push(r); }
+  rs.forEach(w => { if(w !== r) w.t = ""; }); r.t = t; r.n = x.title; WHY.ix = null; return prev; }
+async function whyAdd(x, blobs){ const ids = []; let err = null;
+  for(const b of blobs){ try { const s = await whyShrink(b), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); await whyPut(id, s.u8);
+      (db.pics = db.pics || []).push({ id, of:whyI(x), k:whyK(x), n:x.title || "", w:s.w, h:s.h, at:Date.now() + ids.length }); ids.push(id); } catch(e){ err = e; } }
+  WHY.ix = null; if(ids.length){ save(); LS.flushNow && LS.flushNow(); } return { ids, err }; }
+function whyDel(id){ const i = (db.pics || []).findIndex(p => p.id === id); if(i < 0) return null; const p = db.pics.splice(i, 1)[0]; WHY.ix = null; save(); return () => { if(!(db.pics = db.pics || []).some(q => q.id === id)) db.pics.push(p); WHY.ix = null; save(); whyRefresh(); }; }
+const whyAt = id => (SY.base.pics || {})[id];
+function whyState(ps){ if(!ps.length) return null; if(!SY.cfg || !SY.key) return { c:"off", t:"Yalnız bu cihazda duruyor. Eşitleme kurulu olmadığı için ekran görüntüsünü henüz silme." };
+  return ps.every(p => whyAt(p.id)) ? { c:"ok", t:"Yedeklendi, Mac ve iPhone'da görünür. Telefonundaki ekran görüntüsünü silebilirsin." } : { c:"wait", t:"Yedekleniyor… Bitmeden ekran görüntüsünü silme." }; }
+
+/* --- eşitleme (sync.js çağırır) --- */
+async function whyEncB(u8){ const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, SY.key, u8)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return sB64(o); }
+async function whyDecB(b64){ const u = sUnB64(b64); return new Uint8Array(await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, SY.key, u.subarray(12))); }
+const whySha = new Map();   // yarım kalan gönderimde aynı görseli yeniden yükleme
+async function whyUp(){ const out = []; if(!(db.pics || []).length) return out;
+  for(const p of db.pics){ if(whyAt(p.id)) continue; let sha = whySha.get(p.id); if(!sha){ const b = await whyGet(p.id).catch(() => null); if(!b) continue; sha = (await gh("/git/blobs", { method:"POST", body:{ content:await whyEncB(new Uint8Array(b.buf)), encoding:"base64" } })).sha; whySha.set(p.id, sha); }
+    out.push({ id:p.id, sha }); } return out; }
+async function whySync(){ if(WHY.busy || !SY.cfg || !SY.key) return; WHY.busy = true; let n = 0;
+  try { const have = new Set(await whyKeys()); for(const p of (db.pics || []).slice()){ const sha = whyAt(p.id); if(!sha || have.has(p.id)) continue;
+      const b = await gh("/git/blobs/" + sha); await whyPut(p.id, await whyDecB(b.content)); n++; } }
+  catch(e){ console.warn("görsel alınamadı, sonra yeniden denenecek", e); } finally { WHY.busy = false; }
+  if(n) whyRefresh(); else whyStateDraw(); }
+/* 30 gündür hiçbir kayda bağlı olmayan ve depoda da yedeği bulunan görseli bu cihazdan kaldır */
+async function whyClean(){ try { const ref = new Set((db.pics || []).map(p => p.id)); for(const id of await whyKeys()){ if(ref.has(id) || !whyAt(id)) continue; const b = await whyGet(id); if(b && Date.now() - b.at > 30 * 864e5) await whyTx("readwrite", s => s.delete(id)); } } catch(e){} }
+setTimeout(whyClean, 60e3);
+
+/* --- yedek dosyası görselleri de taşır --- */
+async function whyBackup(){ const o = Object.assign({}, db), P = {}; for(const p of db.pics || []){ const b = await whyGet(p.id).catch(() => null); if(b) P[p.id] = sB64(new Uint8Array(b.buf)); } if(Object.keys(P).length) o._cpics = P;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type:"application/json" })); a.download = "merkez-yedek-" + today() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30e3); }
+{ const m0 = migrate; migrate = function(d){ if(d && d._cpics){ const P = d._cpics; delete d._cpics; (async () => { for(const [id, b] of Object.entries(P)) try { if(!await whyGet(id)) await whyPut(id, sUnB64(b)); } catch(e){ console.error(e); } whyRefresh(); if(SY.cfg) sSync(); })(); } return m0(d); }; }
+if($("#exportBtn")) $("#exportBtn").onclick = whyBackup;
+if($("#wipeBtn")) $("#wipeBtn").addEventListener("click", () => { if(!whyAll().length && !(db.pics || []).length) whyTx("readwrite", s => s.clear()).catch(() => {}); });
+
+/* --- görünüm --- */
+document.head.appendChild(Object.assign(document.createElement("style"), { textContent:`
+.pst,.ccard .cov{position:relative}
+.whyar{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;min-width:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(12,10,9,.72);color:#fff;font-size:21px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.whyar::before{content:"";position:absolute;inset:-6px}.whyar:hover{background:var(--cyan,#c4493d)}
+.mc .pst .whyar{width:28px;height:28px;font-size:18px;right:3px}
+.fgoal~* .li .whyar,.li .whyar{position:relative;right:auto;top:auto;transform:none;margin-left:auto;flex:none;width:28px;height:28px;font-size:18px;box-shadow:none}
+.whybox{margin:12px 0 10px;padding:12px;border-radius:10px;background:rgba(122,46,46,.07);border:1px solid rgba(122,46,46,.22)}
+.libwrap.media .whybox{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.1)}
+.whybox.over{outline:2px dashed var(--cyan,#c4493d);outline-offset:2px}
+.whybox b.wq{display:block;font-size:16px;font-weight:650;margin-bottom:8px}
+.whybox .wt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.whybox .wi{position:relative;width:76px;height:104px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.25) center/cover;cursor:pointer;border:0;padding:0;font-size:11px;color:inherit}
+.whybox .wx{position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.72);color:#fff;font-size:12px;line-height:24px;text-align:center}
+.whybox .wa{width:76px;height:104px;border-radius:8px;border:1.5px dashed currentColor;opacity:.75;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;text-align:center;cursor:pointer;line-height:1.3}.whybox .wa i{font-style:normal;font-size:24px}
+.whybox .wst{font-size:12.5px;margin-top:9px;line-height:1.45;opacity:.85}.whybox .wst.ok{color:#3f7a45}.libwrap.media .whybox .wst.ok{color:#8fd19a}.whybox .wst.off,.whybox .wst.wait{color:#9a5a12}.libwrap.media .whybox .wst.off,.libwrap.media .whybox .wst.wait{color:#f0c078}
+.whybox .wst button{background:none;border:0;text-decoration:underline;color:inherit;font:inherit;padding:0 0 0 4px;cursor:pointer}
+#whyV{position:fixed;inset:0;z-index:9500;background:rgba(6,5,4,.95);display:flex;flex-direction:column;color:#f3ece6;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overscroll-behavior:contain}
+#whyV .vh{display:flex;align-items:center;gap:10px;padding:12px 14px}#whyV .vh div{flex:1;min-width:0}#whyV .vh b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#whyV .vh small{opacity:.7;font-size:13px}
+#whyV button{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:50%;width:44px;height:44px;min-width:0;padding:0;font-size:20px;cursor:pointer;flex:none}
+#whyV .vm{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:0 8px;touch-action:pan-y pinch-zoom}#whyV .vm img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;display:block}
+#whyV .vn{position:absolute;top:50%;margin-top:-22px;background:rgba(0,0,0,.6)}#whyV .vn.l{left:12px}#whyV .vn.r{right:12px}
+#whyV .vt{padding:14px 18px 18px;font-size:17px;line-height:1.5;text-align:center;white-space:pre-wrap;max-height:34vh;overflow:auto;max-width:760px;margin:0 auto}#whyV.txt .vt{max-height:none;font-size:22px;margin:auto}
+#whyT{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9600;background:#2a1f1b;color:#f6ece6;border-radius:14px;padding:11px 14px;font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(92vw,560px);box-shadow:0 8px 30px rgba(0,0,0,.5)}#whyT button{padding:6px 12px;font-size:14px;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;border:0;cursor:pointer}
+@media(max-width:900px){.libwrap.media .ccard{width:min(600px,94%);padding:16px 16px 18px}.whybox .wi,.whybox .wa{width:84px;height:116px}.whybox .wx{width:30px;height:30px;line-height:30px;font-size:14px}}
+@media(pointer:coarse){#whyV .vn{opacity:.55}#whyV .vn.l{left:0}#whyV .vn.r{right:0}}
+.whypk{max-height:46vh;overflow:auto;margin-top:10px}.whypk button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:10px;margin:0 0 6px;border-radius:10px}.whypk small{opacity:.65;margin-left:auto;flex:none}` }));
+function whyToast(msg, btns){ let t = document.getElementById("whyT"); if(t) t.remove(); t = document.createElement("div"); t.id = "whyT"; t.innerHTML = `<span>${esc(msg)}</span>`; (btns || []).forEach(([l, f]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = l; b.onclick = () => { t.remove(); f(); }; t.appendChild(b); });
+  document.body.appendChild(t); clearTimeout(whyToast.t); whyToast.t = setTimeout(() => t.remove(), btns ? 8000 : 4500); }
+const whyArrow = x => whyHas(x) ? `<button type="button" class="whyar" data-why="${esc(whyI(x))}" title="Neden istediğimi göster" aria-label="${esc(x.title)}: neden istediğimi göster">›</button>` : "";
+{ const p0 = posterHTML; posterHTML = x => p0(x).replace(/<\/div>\s*$/, whyArrow(x) + "</div>");
+  const c0 = renderCard; renderCard = function(){ const a = document.activeElement, foc = a && a.id === "whyTa" ? a.selectionStart : -1; c0(); whyCard(foc); };
+  const f0 = renderFList; renderFList = function(){ f0(); document.querySelectorAll("#fList .li").forEach(el => { const b = db.books.find(x => whyI(x) === el.dataset.id); if(b && whyHas(b)) el.insertAdjacentHTML("beforeend", whyArrow(b)); }); };
+  const r0 = renderChat; renderChat = function(){ r0(); const el = $("#chat"); db.chat.forEach((m, i) => { if(!m.why || m.undone || !el.children[i]) return; const x = whyAll().find(y => whyI(y) === m.why); if(!x || !whyHas(x)) return;
+    let a = el.children[i].querySelector(".act"); if(!a){ a = document.createElement("div"); a.className = "act"; el.children[i].appendChild(a); } const b = document.createElement("button"); b.className = "small"; b.dataset.why = m.why; b.textContent = "Göster ›"; a.prepend(b); }); }; }
+/* yakalama aşaması: afişin kendi tıklaması kartı açmasın */
+document.addEventListener("click", e => { const b = e.target instanceof Element && e.target.closest("[data-why]"); if(!b) return; const x = whyAll().find(y => whyI(y) === b.dataset.why) || (cardX && whyI(cardX) === b.dataset.why ? cardX : null); if(!x) return; e.preventDefault(); e.stopPropagation(); whyOpen(x); }, true);
+function whyCard(foc = -1){ const C = $("#cCard"), x = cardX; if(!C || !x) return; const old = C.querySelector(".whybox"); if(old) old.remove(); const oa = C.querySelector(".cov .whyar"); if(oa) oa.remove();
+  const ps = whyPics(x), cov = C.querySelector(".cov"), body = C.querySelector(".body"); if(!body) return; if(cov) cov.insertAdjacentHTML("beforeend", whyArrow(x));
+  const B = document.createElement("div"); B.className = "whybox"; B.innerHTML = `<b class="wq">${whyTitle(x)}</b><textarea id="whyTa" placeholder="ör. Şu sahneyi görüp devamını öğrenmek için">${esc(whyText(x))}</textarea>
+    <div class="wt">${ps.map((p, i) => `<div class="wi" role="button" tabindex="0" data-wi="${i}" data-pid="${p.id}" aria-label="${i + 1}. görseli aç"><span class="wx" data-wx="${p.id}" role="button" aria-label="Görseli kaldır">✕</span></div>`).join("")}<label class="wa"><i>＋</i>Görsel<br>ekle<input type="file" accept="image/*" multiple hidden id="whyF"></label></div><div class="wst" id="whySt"></div>`;
+  body.after(B); whyStateDraw(); const ta = B.querySelector("#whyTa"); let tm = 0;
+  ta.oninput = () => { whySetText(x, ta.value); clearTimeout(tm); tm = setTimeout(save, 600); }; ta.onchange = () => { clearTimeout(tm); whySetText(x, ta.value.trim()); save(); L.pendingRebuild = true; };
+  if(foc >= 0){ ta.focus(); try { ta.setSelectionRange(foc, foc); } catch(e){} }
+  B.querySelectorAll(".wi").forEach(el => { whyUrl(el.dataset.pid).then(u => { if(u) el.style.backgroundImage = `url(${u})`; else el.insertAdjacentText("beforeend", "geliyor…"); }); el.onclick = e => { const d = e.target.closest("[data-wx]"); if(d){ const back = whyDel(d.dataset.wx); renderCard(); if(back) whyToast("Görsel kaldırıldı.", [["↶ Geri al", back]]); return; } whyOpen(x, +el.dataset.wi); };
+    el.onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); el.click(); } }; });
+  B.querySelector("#whyF").onchange = e => { const fs = [...e.target.files]; if(fs.length) whyDrop(x, fs); };
+  B.ondragover = e => { e.preventDefault(); e.stopPropagation(); B.classList.add("over"); }; B.ondragleave = () => B.classList.remove("over"); B.ondrop = e => { e.preventDefault(); e.stopPropagation(); B.classList.remove("over"); const fs = [...e.dataTransfer.files].filter(f => /^image\//.test(f.type)); if(fs.length) whyDrop(x, fs); }; }
+function whyStateDraw(){ const el = document.getElementById("whySt"); if(!el || !cardX) return; const s = whyState(whyPics(cardX)); el.className = "wst " + (s ? s.c : ""); el.textContent = s ? s.t : ""; if(s && s.c === "off"){ const b = document.createElement("button"); b.type = "button"; b.textContent = "Eşitlemeyi kur"; b.onclick = () => sPanel(); el.appendChild(b); } }
+function whyRefresh(){ WHY.ix = null; if(cardX) renderCard(); else { L.pendingRebuild = true; try { renderLibraryStats(); } catch(e){} } if(WHY.v) WHY.v.draw(); }
+async function whyDrop(x, blobs, btns){ const r = await whyAdd(x, blobs); L.pendingRebuild = true; if(cardX === x) renderCard(); if(!r.ids.length){ whyToast("Görsel eklenemedi: " + (r.err && r.err.message || "bilinmeyen hata") + ". Ekran görüntüsünü silme."); return r; }
+  whyToast(`${r.ids.length > 1 ? r.ids.length + " görsel" : "Görsel"} “neden” kısmına eklendi.` + (r.err ? " Bazıları açılamadı." : ""), [["↶ Geri al", () => { r.ids.forEach(whyDel); whyRefresh(); }]].concat(btns ? btns(r) : [])); return r; }
+/* kart açıkken ⌘V: afişi olan kayıtta görsel "neden" kısmına gider (afiş zaten kendiliğinden geliyor), istenirse tek dokunuşla afiş olur */
+document.addEventListener("paste", ev => { const cc = $("#cCard"), x = cardX; if(!x || !cc.classList.contains("on") || !ev.clipboardData) return; const inWhy = document.activeElement && document.activeElement.id === "whyTa"; if(!inWhy && !(x.cover || x.coverUrl)) return;
+  const fs = [...(ev.clipboardData.items || [])].filter(i => i.kind === "file" && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean); if(!fs.length) return; const a = document.activeElement; if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && (ev.clipboardData.getData("text/plain") || "").trim()) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); whyDrop(x, fs, r => [[whyK(x) === "books" ? "Kapak yap" : "Afiş yap", async () => { const u = await whyUrl(r.ids[0]), d = u && await thumbFrom(u, 480).catch(() => null); if(!d) return; x.cover = d; r.ids.forEach(whyDel); if(!cardNew) save(); whyRefresh(); }]]); }, true);
+
+/* --- tam ekran görüntüleyici --- */
+function whyOpen(x, i = 0){ whyClose(); const V = document.createElement("div"); V.id = "whyV"; V.setAttribute("role", "dialog"); V.setAttribute("aria-label", whyTitle(x)); document.body.appendChild(V); let sx = null;
+  const ps = () => whyPics(x), go = d => { const n = ps().length; if(n > 1){ i = (i + d + n) % n; draw(); } };
+  const draw = async () => { const P = ps(), t = whyText(x); if(!P.length && !t) return whyClose(); i = Math.min(i, Math.max(0, P.length - 1)); V.classList.toggle("txt", !P.length);
+    V.innerHTML = `<div class="vh"><div><b>${esc(x.title)}</b><small>${whyTitle(x)}${P.length > 1 ? ` · ${i + 1}/${P.length}` : ""}</small></div>${P.length ? `<button type="button" data-v="dl" title="Görseli indir" aria-label="Görseli indir">⬇</button>` : ""}<button type="button" data-v="x" title="Kapat" aria-label="Kapat">✕</button></div>
+      ${P.length ? `<div class="vm">${P.length > 1 ? `<button type="button" class="vn l" data-v="p" aria-label="Önceki">‹</button><button type="button" class="vn r" data-v="n" aria-label="Sonraki">›</button>` : ""}</div>` : ""}${t ? `<div class="vt">${esc(t)}</div>` : ""}`;
+    if(P.length){ const p = P[i], u = await whyUrl(p.id), m = V.querySelector(".vm"); if(!m || ps()[i] !== p) return; if(u){ const im = new Image(); im.src = u; im.alt = "Neden görseli"; m.prepend(im); } else { m.insertAdjacentHTML("afterbegin", `<p>${whyAt(p.id) ? "Görsel indiriliyor…" : "Görsel bu cihaza henüz gelmedi. Eklediğin cihazda MERKEZ'i bir kez aç."}</p>`); whySync(); } } };
+  V.onclick = async e => { const b = e.target.closest("[data-v]"), a = b && b.dataset.v; if(!b){ if(e.target.classList.contains("vm")) whyClose(); return; } if(a === "x") whyClose(); if(a === "p") go(-1); if(a === "n") go(1);
+    if(a === "dl"){ const p = ps()[i], u = p && await whyUrl(p.id); if(u){ const l = document.createElement("a"); l.href = u; l.download = (x.title || "gorsel").replace(/[\\/:*?"<>|]/g, " ") + "-neden.jpg"; l.click(); } } };
+  V.addEventListener("touchstart", e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive:true }); V.addEventListener("touchend", e => { if(sx === null || (window.visualViewport && visualViewport.scale > 1.05)) return; const d = e.changedTouches[0].clientX - sx; if(Math.abs(d) > 50) go(d < 0 ? 1 : -1); sx = null; }, { passive:true });
+  WHY.v = { draw, go }; draw(); }
+function whyClose(){ const V = document.getElementById("whyV"); if(V) V.remove(); WHY.v = null; }
+window.addEventListener("keydown", e => { if(!WHY.v) return; if(["Escape", "ArrowLeft", "ArrowRight"].includes(e.key)){ e.preventDefault(); e.stopImmediatePropagation(); e.key === "Escape" ? whyClose() : WHY.v.go(e.key === "ArrowLeft" ? -1 : 1); } }, true);
+
+/* --- sohbet --- */
+const WHY_SFX = "(?: ?(?:n?[iu]n|y?[iuea]|n[iuea]|[dt][ae]n?))?";
+const whyRx = s => s.replace(/[^a-z0-9 ]/g, "");
+/* yazıda adı geçen kayıt(lar): en uzun ad kazanır, "Revolver'ın / revolverin / Revolvır" hepsi olur */
+function whyFind(text, exact){ const n = qF(text), W = n.split(" "); let C = [];
+  whyAll().forEach(x => { const t = qF(x.title); if(!t) return; let ok = new RegExp("(?:^| )" + whyRx(t) + WHY_SFX + "(?= |$)").test(n);
+    if(ok && (t.length <= 3 || t.split(" ").every(w => kStop(w) || /^(neden|her|sahne|izle|oku)$/.test(w)))){ const e = x.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); ok = new RegExp(`["“”']${e}["“”']|(?:^|\\s)${e}['’]`).test(text) && x.title[0] !== x.title[0].toLocaleLowerCase("tr-TR") || new RegExp(`(?:^|\\s)${e}['’]`).test(text) && /^\d/.test(t); }
+    if(ok) C.push([x, t.length, 0]); });
+  if(!C.length && !exact) whyAll().forEach(x => { const t = qF(x.title), k = t.split(" ").length; if(t.length < 5) return; const lim = t.length >= 8 ? 2 : 1; let b = 9;
+    for(let i = 0; i + k <= W.length; i++){ const w = W.slice(i, i + k).join(" "); if(kStop(w) || /^(neden|izle|oku|kism|sahne)/.test(w)) continue; for(const s of [w, w.replace(/(n?[iu]n|y?[iuea])$/, "")]) if(s.length >= 4) b = Math.min(b, kDist(s, t)); } if(b <= lim) C.push([x, t.length, b]); });
+  if(!C.length) return []; const bd = Math.min(...C.map(c => c[2])); C = C.filter(c => c[2] === bd); const L0 = Math.max(...C.map(c => c[1])); C = C.filter(c => c[1] === L0).map(c => c[0]);
+  const f = p => { const z = C.filter(p); if(z.length) C = z; }; if(/\bfilm/.test(n)) f(x => x.type === "film"); else if(/\bdizi/.test(n)) f(x => x.type === "dizi"); else if(/\b(kita[pb]|roman|oku)/.test(n)) f(x => !x.type); else if(/\bizle/.test(n)) f(x => !!x.type); if(C.length > 1) f(x => !whyDone(x)); return C; }
+const WHY_F = /\bneden(?:i|ini|ine|ler\w*)? (?:\w+ ){0,4}?(?:izle|oku)\w* (?:ist|dusun|plan)\w*|\bneden (?:kism|bolum|alan|yer|not|kutu)\w*|\bneden(?:ine|lerine|ini|lerini)\b|\bafis\w* (?:yan|alt|ark)\w*|\bkapa[gk]\w* (?:yan|alt|ark)\w*/, WHY_C = /\b(ekle\w*|koy|koyar\w*|koysana|yaz|yazar\w*|yazsana|kaydet\w*|at|atar|gecir|yerlestir\w*|ilistir)\b/,
+  WHY_G = /\b(gorsel\w*|resim\w*|resm\w*|foto\w*|ekran goru\w*|goruntu\w*|ss|ssi|bunu|sunu)\b/;
+function whyParse(text, hasImg){ const n = qF(text), F = WHY_F.test(n), cmd = WHY_C.test(n), items = whyFind(text), T = String(text); let t = "";
+  const at = T.search(/\b(neden|niye|niçin|nicin)/i), after = at >= 0 ? T.slice(at) : "", colon = after.match(/^[^:\n]{0,60}:\s*([\s\S]+)$/); if(colon) t = colon[1];
+  if(!t && F){ const qs = [...T.matchAll(/["“”«»]([^"“”«»]{2,400})["“”«»]/g)].map(m => m[1].trim()).filter(q => !items.some(x => qF(x.title) === qF(q))); if(qs.length) t = qs[0]; }
+  if(!t && F && cmd){ const m = T.match(/(?:kısmına|kısmina|kismina|bölümüne|bolumune|alanına|alanina|yerine|notuna|nedenine|nedenlerine|yanına|yanina)\s+(.{3,400}?)\s+(?:diye\s+)?(?:ekle\w*|koy\w*|yaz\w*|kaydet\w*)[.!]?\s*$/i); if(m && !WHY_G.test(qF(m[1])) && !/^(da|de|lütfen|hemen)$/i.test(m[1])) t = m[1]; }
+  t = t.trim().replace(/^["“«]([^"“”«»]*)["”»]$/, "$1").trim();
+  if(hasImg) return F || (items.length && /\b(neden|bu yuzden|bundan dolayi|bunun icin|bu sahne\w*)\b/.test(n)) ? { a:"img", items, t } : null;
+  if(F && cmd && (WHY_G.test(n) || !t)) return { a:"img", items, t };
+  if(items.length && t && (F || colon)) return { a:"text", items, t };
+  if(items.length && !cmd && !t && /\b(neden|niye|nicin)\b/.test(n) && /\b(izle|oku)\w*/.test(n) && !/\b(izledim|okudum|izlemedim|okumadim)\b/.test(n)) return { a:"ask", items };
+  const w = T.match(/^([\s\S]+?)\s*(?:izlemek|okumak)\s+istiyorum\s*[.!,]?\s*(?:çünkü|cunku)?\s*([\s\S]*)$/i);
+  if(items.length && w && /\b(icin|diye|cunku|merak\w*|yuzden|gormek|ogrenmek)\b/.test(n) && !/\b(neden|listeme|ekle)\b/.test(n)){ let r = (w[2] || "").trim(); if(!r){ const k = w[1].toLocaleLowerCase("tr-TR").indexOf(items[0].title.toLocaleLowerCase("tr-TR")); if(k < 0) return null;
+      r = (w[1].slice(0, k) + " " + w[1].slice(k + items[0].title.length).replace(/^["“”]?\s*['’]?(?:n?[ıiuü]n|y?[ıiuüea])?(?=\s|$)/i, "")).replace(/^\s*(?:filmini|dizisini|kitabını|filmi|dizisi|kitabı)\s+/i, "").replace(/\s+/g, " ").trim(); } if(r.length >= 3) return { a:"text", items, t:r }; }
+  return null; }
+function whySay(x, lines, undo){ db.chat.push({ adv:currentAdv, saved:lines, skip:[], undo, ai:false, loc:true, text:"", why:whyI(x) }); db.chatLast = Date.now(); save(); L.pendingRebuild = true; try { renderLibraryStats(); } catch(e){} renderChat(); }
+const whyWhat = x => ({ film:"filmi", dizi:"dizisi", books:"kitabı" })[whyK(x)];
+function whyJoinText(x, t, undo){ const old = whyText(x); if(!t || normT(old).includes(normT(t))) return false; const had = (db.why || []).find(w => w.id === whyI(x)); whySetText(x, old ? old + "\n" + t : t); undo.push(had ? { k:"set", c:"why", id:whyI(x), prev:old, key:"t" } : { k:"del", c:"why", id:whyI(x) }); return true; }
+async function whyPutIn(x, list, t){ const undo = []; const r = list ? await whyAdd(x, list.map(f => f instanceof Blob ? f : new Blob([f.buf], { type:f.type }))) : { ids:[] }; r.ids.forEach(id => undo.push({ k:"del", c:"pics", id }));
+  if(list && !r.ids.length) return imgSay("Görseli ekleyemedim: " + (r.err && r.err.message || "bilinmeyen hata") + ". Ekran görüntüsünü silme."); const tx = whyJoinText(x, t, undo); WHY.ix = null;
+  if(!r.ids.length && !tx) return imgSay(`Bunu ${x.title} için zaten yazmıştın.`); const s = r.ids.length ? whyState([{ id:"-" }]) : null;
+  whySay(x, [`${x.title} ${whyWhat(x)}, “neden” kısmına ${[r.ids.length ? (r.ids.length > 1 ? r.ids.length + " görsel" : "görsel") : "", tx ? "yazı" : ""].filter(Boolean).join(" ve ")} eklendi.`].concat(tx ? [t] : [], s ? [s.c === "off" ? s.t : "Yedeklenmesi birkaç saniye sürer. Kartta “Yedeklendi” yazınca ekran görüntüsünü silebilirsin."] : []), undo); }
+/* hangi kayıt olduğu anlaşılmadıysa listeden seçtir */
+function whyPick(cand, cb, add){ const B = $("#impBox"); $("#imp").classList.add("on"); const L0 = cand.length ? cand : whyAll().slice().sort((a, b) => whyDone(a) - whyDone(b) || String(a.title).localeCompare(b.title, "tr"));
+  B.innerHTML = `<h3>Hangisinin “neden” kısmına ekleyeyim?</h3><input id="wpQ" placeholder="Ara…" autocomplete="off" style="width:100%;margin-top:10px"><div class="whypk" id="wpL"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button id="wpN">Vazgeç</button></div>`; const q = B.querySelector("#wpQ"), close = () => $("#imp").classList.remove("on");
+  const draw = () => { const n = normT(q.value), R = (n ? whyAll().filter(x => normT(x.title).includes(n)) : L0).slice(0, 80); B.querySelector("#wpL").innerHTML = (add ? `<button type="button" class="primary" data-n="1">＋ ${esc(add.title)}${add.year ? " (" + esc(add.year) + ")" : ""} listende yok, ekle ve oraya koy</button>` : "") + (R.map(x => `<button type="button" data-i="${esc(whyI(x))}">${esc(x.title)}<small>${whyK(x) === "books" ? "kitap" : whyK(x)}${x.year ? " · " + esc(x.year) : ""}</small></button>`).join("") || (add ? "" : `<div class="muted">Listende böyle bir ad yok.</div>`));
+    B.querySelectorAll("#wpL button").forEach(b => b.onclick = () => { close(); if(b.dataset.n) return cb(whyNew(add)); const x = whyAll().find(y => whyI(y) === b.dataset.i); if(x) cb(x); }); };
+  q.oninput = draw; B.querySelector("#wpN").onclick = close; draw(); }
+function whyNew(it){ it.st = imgStatus(it.kind, "plan", it); return imgAdd([it])[0] || imgDup(it); }
+async function whyRun(P, list){ const put = x => x && whyPutIn(x, list, P.t); if(P.items.length === 1) return put(P.items[0]); if(P.items.length > 1) return whyPick(P.items, put);
+  let it = IMGL.list === list && IMGL.found && IMGL.found.length === 1 ? IMGL.found[0] : null;
+  const m = (P.raw || "").match(/((?:[A-ZÇĞİÖŞÜ0-9][^\s,;:"“”'’]*\s+){0,5}[A-ZÇĞİÖŞÜ0-9][^\s,;:"“”'’]*)['’](?:n?[ıiuü]n)\s+neden/);   // adı yazılmış ama listede yok
+  if(m) return whyPick([], put, { title:m[1].trim(), year:"", kind:imgKindHint(P.raw) || (/\boku/.test(qF(P.raw)) ? "books" : "film") });
+  if(!it){ imgBox("Hangi film, dizi ya da kitap olduğuna bakıyorum…", ""); try { const f = list[0], R = f.R || (f.R = await ocrRun(new Blob([f.buf], { type:f.type }), t => imgBox("Görsel okunuyor…", t))), F = await imgFind(R, P.raw || ""), I = F.items || []; const lib = I.map(imgDup).filter(Boolean);
+      if(lib.length === 1 || (lib.length && I[0] && imgDup(I[0]))){ imgClose(); return put(lib[0]); } it = I.length === 1 ? I[0] : null; if(!it){ const z = whyFind(F.text || "", true).filter(x => normT(x.title).length >= 5); if(z.length){ imgClose(); return z.length === 1 ? put(z[0]) : whyPick(z, put); } } } catch(e){ console.error(e); } imgClose(); }
+  if(it){ const d = imgDup(it); if(d) return put(d); if(it.ok) return put(whyNew(it)); } whyPick([], put, it); }
+/* gorsel.js çağırır: görsel yazıyla birlikte geldi. true dönerse mesaj burada karşılandı. */
+async function whyImg(list, text){ const P = whyParse(text || "", true); if(!P) return false; P.raw = text; await whyRun(P, list); return true; }
+{ const t0 = imgTalks, c0 = imgChat;
+  imgTalks = text => t0(text) || (!/https?:\/\//.test(text) && whyParse(text) ? "strong" : "");
+  imgChat = async function(text){ const P = /https?:\/\//.test(text) ? null : whyParse(text); if(!P) return t0(text) ? c0(text) : false; P.raw = text; db.chat.push({ me:true, text, loc:true }); db.chatLast = Date.now(); save(); renderChat();
+    if(P.a === "img"){ const list = await imgRecall(); if(!list){ imgSay("Bu cihazda son 24 saatte atılmış bir görsel yok. Görseli 📎 ile ekleyip altına aynı şeyi yaz, hemen koyarım."); return true; } await whyRun(P, list); return true; }
+    if(P.a === "text"){ P.items.length === 1 ? await whyPutIn(P.items[0], null, P.t) : whyPick(P.items, x => whyPutIn(x, null, P.t)); return true; }
+    const x = P.items.find(whyHas) || P.items[0], t = whyText(x), k = whyPics(x).length; db.chat.push({ adv:currentAdv, loc:true, why:whyI(x), text:whyHas(x) ? (t ? `${x.title}: ${t}` : `${x.title} için ${k > 1 ? k + " görsel" : "bir görsel"} eklemiştin.`) + (t && k ? `\n${k > 1 ? k + " görsel" : "Görseli"} de var.` : "") : `${x.title} için bir neden yazmamışsın. "${x.title} neden: …" yaz ya da görselini atıp "${x.title}'in neden kısmına ekle" de.` }); save(); renderChat(); return true; }; }
 
 </script>
 <script>
