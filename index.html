@@ -822,6 +822,11 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
 .ckt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(179,57,47,.55);font-size:14px}.ckt span{color:var(--dim)}.ckt b{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){#ckTile i{transition:none}}
 
+.tz p{line-height:1.55;margin:0 0 10px}.tzg{margin:16px 0 4px;font-size:12px;color:var(--dim,#aab)}
+.tzr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.tzr em{font-style:normal;color:var(--dim,#aab);margin-left:4px}.tzr small{display:block;color:var(--dim,#aab);font-size:12px;margin-top:2px}
+.tzr>b{font-weight:500;font-size:13px;color:var(--dim,#aab)}.tzr>b.s{color:#e0796e}.tzr .seg{flex:none;width:auto;margin:0}.tz #tzM{min-height:20px;margin-top:14px;font-size:13px}
+@media(max-width:760px){#finance .grid2,#finance .grid2>*,#finance .col,#finance .panel{min-width:0;max-width:100%}#finance .fbtns{flex-wrap:wrap}#finance .panel h2{flex-wrap:wrap}}
+
 </style>
 </head>
 <body>
@@ -5611,17 +5616,18 @@ const ymLabel = ym => { const [y,m] = ym.split("-"); return `${AYLAR[+m-1]} ${y}
 const ymShift = (ym, n) => { let [y,m] = ym.split("-").map(Number); m += n; while(m > 12){ m -= 12; y++; } while(m < 1){ m += 12; y--; } return `${y}-${String(m).padStart(2,"0")}`; };
 const fmtDate = d => d ? new Date(d.length === 7 ? d + "-01T12:00:00" : d + "T12:00:00").toLocaleDateString("tr-TR",{day:"numeric", month:"long", year:"numeric"}) : "";
 const incTotal = r => (r.base||0) + (r.prim||0) + (r.extra||0);
-const incomeMonths = () => Object.keys(db.income).filter(k => incTotal(db.income[k]) > 0).sort();
+const incCar = () => typeof incAll === "function" ? incAll() : db.income;   // Kariyer: temiz başlangıçta Finans'tan kalkan gelir geçmişi de sayılır
+const incomeMonths = () => { const I = incCar(), all = Object.keys(I).filter(k => incTotal(I[k]) > 0).sort(), pay = all.filter(k => I[k].base || I[k].prim); return pay.length ? pay : all; };   // yalnız ek gelir yazılmış ay maaş ortalamasını düşürmesin
 function sortedJobs(){ return [...db.jobs].sort((a,b) => a.start.localeCompare(b.start)); }
 function jobAvg(j){ // işteki aylık ortalama gerçek gelir (prim dahil), kayıt yoksa null
   const a = ymOf(j.start), b = j.end ? ymOf(j.end) : "9999-12";
   const ms = incomeMonths().filter(m => m >= a && m <= b);
-  return ms.length ? {avg: ms.reduce((t,m) => t + incTotal(db.income[m]), 0)/ms.length, n: ms.length} : null;
+  return ms.length ? {avg: ms.reduce((t,m) => t + incTotal(incCar()[m]), 0)/ms.length, n: ms.length} : null;
 }
 const jobPay = j => { const a = jobAvg(j); return a ? a.avg : j.salary; };
 // iki işi adil karşılaştır: ikisinde de aylık kayıt varsa prim dahil ortalama, yoksa taban maaş
 const pairPay = (a, b) => jobAvg(a) && jobAvg(b) ? [jobAvg(a).avg, jobAvg(b).avg] : [a.salary, b.salary];
-function last3Avg(){ const ms = incomeMonths().slice(-3); return ms.length ? ms.reduce((t,m) => t + incTotal(db.income[m]), 0)/ms.length : 0; }
+function last3Avg(){ const ms = incomeMonths().slice(-3); return ms.length ? ms.reduce((t,m) => t + incTotal(incCar()[m]), 0)/ms.length : 0; }
 function durText(a, b){ const d1 = new Date(a), d2 = b ? new Date(b) : new Date(); let m = Math.max(0, Math.round((d2 - d1)/2.63e9));
   const y = Math.floor(m/12); m %= 12; return [y ? `${y} yıl` : "", m ? `${m} ay` : ""].filter(Boolean).join(" ") || "1 aydan az"; }
 function renderCareer(){
@@ -5652,7 +5658,7 @@ function renderCareer(){
   $("#kpiGrowth").textContent = jobs.length > 1 ? (([a,b]) => "%" + ((b/a-1)*100).toFixed(0))(pairPay(jobs[0], jobs.at(-1))) : "-";
   // grafik: aylık gelir kaydı varsa son 24 ay, yoksa işlere göre
   const svg = $("#chart"), ms = incomeMonths().slice(-24);
-  const series = ms.length >= 2 ? ms.map(m => incTotal(db.income[m])) : jobs.map(jobPay);
+  const series = ms.length >= 2 ? ms.map(m => incTotal(incCar()[m])) : jobs.map(jobPay);
   $("#chartW").querySelectorAll(".cl").forEach(n => n.remove());
   if(series.length < 2){ svg.innerHTML = ""; return; }
   const max = Math.max(...series) * 1.1;
@@ -5726,7 +5732,7 @@ function renderInsights(){
   else out.push("▸ Analiz için iş kayıtlarını ekle.");
   const ms = incomeMonths();
   if(ms.length >= 2){
-    const tot = ms.map(m => incTotal(db.income[m])), primSum = ms.reduce((t,m) => t + (db.income[m].prim||0), 0);
+    const I = incCar(), tot = ms.map(m => incTotal(I[m])), primSum = ms.reduce((t,m) => t + (I[m].prim||0), 0);
     const bestM = ms[tot.indexOf(Math.max(...tot))];
     out.push(`▸ Kayıtlı ${ms.length} ayda gelirinin <b>%${Math.round(primSum/tot.reduce((a,b)=>a+b,0)*100)}</b>'i primden geldi. En iyi ay: <b>${ymLabel(bestM)}</b> (${tl(Math.max(...tot))}).`);
   }
@@ -6144,7 +6150,7 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
       if(tur === "yatirim" && ch.guncel) x.upd = today();
       if(tur === "hedef" && ch.hedef_yili) x.horizon = String(Math.max(1, x.year - +yearNow()));
       if(tur === "is"){ if(!x.end) x.end = null; if(x.end && x.end < x.start){ Object.assign(x, prev); skip.push("iş: çıkış tarihi başlangıçtan önce olamaz"); return; } x.sample = false; }
-      if(tur === "borc_taksit"){ const ex = db.expenses.find(e => e.debtOf === x.id); if(ex){ undo.push({ k:"restore", tur:"gider", id:ex.id, prev:clone(ex) }); ex.amount = +x.amount; ex.date = x.date; } later.push(() => applyDebts()); }
+      if(tur === "borc_taksit"){ const ex = db.expenses.find(e => e.debtOf === x.id); if(ex){ undo.push({ k:"restore", tur:"gider", id:ex.id, prev:clone(ex) }); if(!x.paidOn && x.date > today()){ undo.pop(); undo.push({ k:"readd", tur:"gider", idx:db.expenses.indexOf(ex), obj:clone(ex) }); db.expenses = db.expenses.filter(y => y !== ex); } else { ex.amount = +x.amount; if(!x.paidOn) ex.date = x.date; } } later.push(() => applyDebts()); }
       if(["kitap","film","dizi"].includes(tur) && typeof L === "object") L.pendingRebuild = true;
       undo.push({ k:"restore", tur, id:x.id, prev }); lines.push(`${t === "tamamla" ? "Tamamlandı" : "Düzenlendi"} · ${C.ad(x)}`); }
     else if(t === "sil"){ const tur = a.tur, C = ACOLL[tur], x = findRec(tur, a.id); if(!x){ skip.push(`${tur || "kayıt"} #${a.id}: bulunamadı`); return; }
@@ -6154,7 +6160,8 @@ function applyActs(acts){ const lines = [], undo = [], skip = [], clone = o => o
         const ex = db.expenses.find(e => e.debtOf === x.id); if(ex){ const ei = db.expenses.indexOf(ex); undo.push({ k:"readd", tur:"gider", idx:ei, obj:clone(ex) }); db.expenses.splice(ei, 1); } }
       else { const arr = C.src(), idx = arr.indexOf(x); undo.push({ k:"readd", tur, idx, obj:clone(x) }); arr.splice(idx, 1);
         if(tur === "gider"){ const w = db.wish.find(w => w.bought && String(w.bought.expId) === String(x.id)); if(w){ undo.push({ k:"set", c:"wish", id:w.id, key:"bought", prev:clone(w.bought) }); w.bought = null; } }
-        if(tur === "gider" && (x.fixedOf || x.subOf)){ const root = x.fixedOf ? db.expenses.find(y => y.id === x.fixedOf) : db.subs.find(s => s.id === x.subOf); if(root){ undo.push({ k:"restore", tur:x.fixedOf ? "gider" : "abonelik", id:root.id, prev:clone(root) }); (root.skip = root.skip || []).push(ymOf(x.date)); } }
+        if(tur === "gider" && x.fixedOf){ const root = db.expenses.find(y => y.id === x.fixedOf); if(root){ undo.push({ k:"restore", tur:"gider", id:root.id, prev:clone(root) }); (root.skip = root.skip || []).push(ymOf(x.date)); } }
+        if(tur === "gider") finSkipAuto(x, (tr, o) => undo.push({ k:"restore", tur:tr, id:o.id, prev:clone(o) }));
         if(["kitap","film","dizi"].includes(tur) && typeof L === "object") L.pendingRebuild = true; }
       lines.push(`Silindi · ${C.ad(x)}`); }
     else skip.push(`anlaşılamayan işlem: ${t || "?"}`); });
@@ -6295,11 +6302,14 @@ $("#aiOn").checked = !!LS.getItem(KEY + "-aion") && !!LS.getItem(KEY + "-apikey"
 /* ===================== YEDEK & SİLME ===================== */
 $("#exportBtn").onclick = () => { const a = document.createElement("a");
   a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db, null, 2));
-  a.download = "merkez-yedek-" + new Date().toISOString().slice(0,10) + ".json"; a.click(); };
+  a.download = "merkez-yedek-" + today() + ".json"; a.click(); };
 $("#importFile").onchange = e => { const f = e.target.files[0]; if(!f) return; const r = new FileReader();
   r.onload = () => { try{ const d = JSON.parse(r.result); if(!d.jobs) throw 0; db = migrate(d); save(); renderAll(); speakText("Yedek başarıyla yüklendi."); }catch(_){ speakText("Bu dosya geçerli bir MERKEZ yedeği değil."); } };
   r.readAsText(f); };
-$("#wipeBtn").onclick = () => { if(!confirm("Tüm veriler bu tarayıcıdan kalıcı olarak silinecek. Emin misin?")) return;
+$("#wipeBtn").onclick = async () => { const all = typeof SY !== "undefined" && SY.cfg;
+  if(!confirm(all ? "BÜTÜN kayıtların bu cihazdan ve eşitleme açık olduğu için diğer cihazından da silinecek. Önce yedek dosyası indireceğim. Devam edeyim mi?" : "Bütün kayıtların bu cihazdan silinecek. Önce yedek dosyası indireceğim. Devam edeyim mi?")) return;
+  try { if(typeof whyBackup === "function") await whyBackup(); else $("#exportBtn").click(); } catch(e){ alert("Yedek alınamadı, hiçbir şey silmedim."); return; }
+  if(!confirm("Yedek dosyası indi mi? Tamam dersen her şey silinir.")) return;
   db = migrate({jobs:[], models:[], suggestions:[], chat:[], goals:[], decisions:[], income:{}, expenses:[]}); save(); showView("home"); LS.removeItem(KEY + "-apikey"); LS.removeItem(KEY + "-aion"); $("#aiOn").checked = false; renderMode(); renderAll(); speakText("Tüm veriler silindi. Temiz bir sayfa."); };
 
 /* ===================== GÜNLÜK ===================== */
@@ -6394,14 +6404,14 @@ const YNOW = () => new Date().getFullYear();
 const goalYear = g => g.year ? +g.year : YNOW() + (+g.horizon || 1);
 const goalLeft = g => Math.max(0, goalYear(g) - YNOW());
 let goalEdit = null, goalAreaSet = false;
-function goalYearOpts(sel){ const y0 = YNOW(), ys = [...Array(10)].map((_,i) => y0 + 1 + i).concat([y0 + 15, y0 + 20]); if(sel && !ys.includes(+sel)) ys.push(+sel); ys.sort((a,b) => a - b);
-  return ys.map(y => `<option value="${y}"${+sel === y ? " selected" : ""}>${y} · ${y - y0 <= 0 ? "bu yıl" : (y - y0) + " yıl"}</option>`).join(""); }
+function goalYearOpts(sel){ const y0 = YNOW(), ys = [...Array(11)].map((_,i) => y0 + i).concat([y0 + 15, y0 + 20]); if(sel && !ys.includes(+sel)) ys.push(+sel); ys.sort((a,b) => a - b);
+  return ys.map(y => `<option value="${y}"${+sel === y ? " selected" : ""}>${y} · ${y < y0 ? "geçti" : y === y0 ? "bu yıl" : (y - y0) + " yıl"}</option>`).join(""); }
 function goalFormSync(){ const F = $("#goalForm"); $("#goalSalary").style.display = F.elements.area.value === "atlas" ? "" : "none"; }
 $("#goalYear").innerHTML = goalYearOpts(YNOW() + 1);
 $("#goalArea").onchange = () => { goalAreaSet = true; goalFormSync(); };
 $("#goalForm").elements.title.oninput = e => { if(goalAreaSet || goalEdit) return; const t = e.target.value, yr = (t.match(/\b(20[2-9]\d)\b/) || [])[1];
   const k = GOAL_KW.find(([,rx]) => rx.test(t)); if(k){ $("#goalArea").value = k[0]; goalFormSync(); }
-  if(yr && +yr > YNOW()){ $("#goalYear").innerHTML = goalYearOpts(+yr); } };
+  if(yr && +yr >= YNOW()){ $("#goalYear").innerHTML = goalYearOpts(+yr); } };
 $("#goalCancel").onclick = () => { goalEdit = null; goalAreaSet = false; $("#goalForm").reset(); $("#goalArea").value = "usta"; $("#goalYear").innerHTML = goalYearOpts(YNOW() + 1); $("#goalBtn").textContent = "Ekle"; $("#goalCancel").style.display = "none"; goalFormSync(); };
 $("#goalForm").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), area = f.get("area"), o = { title:f.get("title").trim(), year:+f.get("year"), area, salary:area === "atlas" ? (+f.get("salary") || null) : null };
   if(!o.title) return; o.horizon = String(Math.max(1, o.year - YNOW()));
@@ -6409,7 +6419,7 @@ $("#goalForm").onsubmit = e => { e.preventDefault(); const f = new FormData(e.ta
   const was = !!goalEdit; $("#goalCancel").onclick(); save(); renderAll(); speakText(was ? "Hedef güncellendi." : "Yeni hedef eklendi. Analizler artık buna göre yapılacak."); };
 function renderGoals(){ const ys = [...new Set(db.goals.map(goalYear))].sort((a,b) => a - b);
   $("#gCols").innerHTML = ys.map(y => { const gs = db.goals.filter(g => goalYear(g) === y), left = y - YNOW();
-    return `<div class="panel"><h2>${y} <span class="muted">${left <= 0 ? "bu yıl" : left + " yıl"}</span></h2>${gs.map(g => { const a = ADVISORS.find(a => a.id === g.area) || ADVISORS[0], pc = goalPct(g);
+    return `<div class="panel"><h2>${y} <span class="muted">${left < 0 ? "süresi geçti" : left === 0 ? "bu yıl" : left + " yıl"}</span></h2>${gs.map(g => { const a = ADVISORS.find(a => a.id === g.area) || ADVISORS[0], pc = goalPct(g);
       return `<div class="goal"><div class="top"><span class="gt">${esc(g.title)}${g.sample?'<span class="tag">ÖRNEK</span>':""}</span><span style="white-space:nowrap"><button class="x" data-ged="${g.id}" title="Düzenle">✎</button><button class="x" data-del="${g.id}" title="Sil">✕</button></span></div>
         <div class="area"><i style="background:${a.color}"></i>${a.role} · ${a.name}</div>
         <div class="bar"><i style="width:${pc}%"></i></div>
@@ -6446,7 +6456,10 @@ const finStart = () => +((db.finance && db.finance.periodStart) || 1);
 const perOf = d => { const st = finStart(), ym = ymOf(d); if(st <= 1) return ym; return +String(d).slice(8,10) >= st ? ym : ymShift(ym, -1); };
 const finNow = () => perOf(today());
 const perFirst = ym => `${ym}-${pad2(Math.min(finStart(), daysIn(ym)))}`;
-const perLabel = ym => { const st = finStart(); if(st <= 1) return ymLabel(ym); const n = ymShift(ym, 1);
+/* temiz başlangıç bir maaş döneminin ortasına düştüyse o yarım dönem ortalamaya, karşılaştırmaya ve rapora girmez */
+const perCut = ym => { const R = db.reset; return R && !R.off && R.k && R.k.expenses && perFirst(ym) < R.cut ? R.cut : null; };
+const finEdge = ym => { const p = ymShift(ym, -1); return !!perCut(ym) && !incOf(p) && !monthExpAll(p).length; };
+const perLabel = ym => { const st = finStart(); { const c = perCut(ym); if(c && st > 1 && perOf(c) === ym){ const n = ymShift(ym, 1); return `${+c.slice(8)} – ${st-1} ${AYLAR[+n.slice(5)-1]} <span class="perr">temiz başlangıç · ilk günler</span>`; } } if(st <= 1) return ymLabel(ym); const n = ymShift(ym, 1);
   return `${st} ${AYLAR[+ym.slice(5)-1]} – ${st-1} ${AYLAR[+n.slice(5)-1]} <span class="perr">${ymLabel(ym)} dönemi</span>`; };
 const FINPAL = ["#fb7185","#fbbf24","#e8a07a","#a78bfa","#34d399","#f472b6","#d4b483","#fb923c","#a3e635","#e879f9"];
 let finMonth = finNow();
@@ -6459,25 +6472,36 @@ const expTotal = ym => monthExp(ym).reduce((t,e) => t + e.amount, 0);
 const bizInM = ym => db.bizTx.filter(t => t.kind === "in" && !isPending(t) && perOf(t.date) === ym).reduce((s,t) => s + bizNet(t), 0);
 const incOf = ym => (db.income[ym] ? incTotal(db.income[ym]) : 0) + bizInM(ym); // yan işlerin geliri dahil, giderleri Giderler'de
 function applySalary(){ // bu ay için maaş kaydı yoksa güncel işin maaşını otomatik yaz
-  const ym = nowYm(), job = sortedJobs().find(j => ymOf(j.start) <= ym && !j.end);
   // Kullanıcı istemedi: maaş otomatik yazılmaz; eski otomatik kayıtları temizle
   Object.keys(db.income).forEach(k => { const r = db.income[k]; if(r && r.auto){ r.base = null; delete r.auto; if(!r.prim && !(r.extras||[]).length && !r.extra && !r.note) delete db.income[k]; save(); } }); }
-function applyFixed(){ applySalary(); seedP1(); seedP2(); seedRoleModels(); seedP3(); applySubs(); applyDebts(); // "her ay" giderlerini geçmiş aylardan bu aya kadar otomatik ekle
+/* Mac ve iPhone aynı otomatik gideri ayrı ayrı yazmış olabilir: birebir aynı olanların biri kalır. Elle değiştirilen kayıt korunur. */
+function finDedupe(){ const seen = new Map(), drop = new Set();
+  db.expenses.forEach(e => { const k = e.debtOf ? "d|" + e.debtOf : e.subOf ? `s|${e.subOf}|${e.date}` : e.fixedOf ? `f|${e.fixedOf}|${e.date}` : null; if(!k) return;
+    const o = seen.get(k); if(!o){ seen.set(k, e); return; } if(!e.debtOf && (o.amount !== e.amount || o.note !== e.note || (o.pay || "") !== (e.pay || ""))) return;
+    let src = null; if(e.debtOf) db.debts.some(d => src = (d.items || []).find(i => i.id === e.debtOf)); const own = x => src && +x.amount !== +src.amount ? 1 : 0;
+    const keep = own(o) !== own(e) ? (own(o) ? o : e) : String(o.id) < String(e.id) ? o : e; seen.set(k, keep); drop.add(keep === o ? e : o); });
+  if(!drop.size) return 0; db.wish.forEach(w => { if(w.bought) drop.forEach(e => { if(String(w.bought.expId) === String(e.id)) drop.delete(e); }); });
+  db.expenses = db.expenses.filter(e => !drop.has(e)); return drop.size; }
+/* silinen abonelik ya da taksit gideri bir sonraki açılışta yeniden yazılmasın */
+function finSkipAuto(e, before){ if(e.subOf){ const x = db.subs.find(y => y.id === e.subOf), m = (String(e.id).match(/-(\d{4}-\d{2})$/) || [])[1] || ymOf(e.date); if(x){ before && before("abonelik", x); (x.skip = x.skip || []).push(m); } }
+  if(e.debtOf) db.debts.forEach(d => (d.items || []).forEach(it => { if(it.id === e.debtOf){ before && before("borc_taksit", it); it.skip = true; } })); }
+const hasExp = id => db.expenses.some(e => e.id === id);
+function applyFixed(){ if(finDedupe()) save(); applySalary(); seedP1(); seedP2(); seedRoleModels(); seedP3(); applySubs(); applyDebts(); // "her ay" giderlerini geçmiş aylardan bu aya kadar otomatik ekle
   let changed = false;
   db.expenses.filter(e => e.fixed).forEach(e => {
     for(let ym = ymShift(ymOf(e.date), 1); ym <= nowYm(); ym = ymShift(ym, 1)){
-      if(!db.expenses.some(x => x.fixedOf === e.id && ymOf(x.date) === ym) && !(e.stopAfter && ym > e.stopAfter) && !(e.skip||[]).includes(ym)){
-        db.expenses.push({id:uid() + Math.random(), date: ym + e.date.slice(7), cat:e.cat, amount:e.amount, note:e.note, fixedOf:e.id}); changed = true; }
+      if(!db.expenses.some(x => x.fixedOf === e.id && ymOf(x.date) === ym) && !(e.stopAfter && ym > e.stopAfter) && !(e.skip||[]).includes(ym) && !hasExp(`fix-${e.id}-${ym}`)){ const date = `${ym}-${pad2(Math.min(+e.date.slice(8), daysIn(ym)))}`;
+        db.expenses.push({id:`fix-${e.id}-${ym}`, date, cat:e.cat, amount:e.amount, note:e.note, fixedOf:e.id, pay:e.pay || ""}); changed = true; }
     }
   });
   if(changed) save();
 }
-function avgExp(n){ const ms = []; for(let k = 1; k <= 12 && ms.length < n; k++){ const ym = ymShift(finNow(), -k); if(monthExp(ym).length) ms.push(expTotal(ym)); }
+function avgExp(n){ const ms = []; for(let k = 1; k <= 12 && ms.length < n; k++){ const ym = ymShift(finNow(), -k); if(!perCut(ym) && monthExp(ym).length) ms.push(expTotal(ym)); }
   return ms.length ? ms.reduce((a,b) => a+b, 0)/ms.length : 0; }
 function renderFinance(){
   const ym = finMonth, cur = ym === finNow();
   $("#finMonthLabel").innerHTML = perLabel(ym) + (cur ? ` <span class="perr">· şu an</span>` : "");
-  $("#finNext").disabled = ym >= finNow();
+  $("#finNext").disabled = ym >= finNow(); $("#finPrev").disabled = finEdge(ym);
   // gelir formu
   const r = db.income[ym], f = $("#incForm"), prevR = db.income[ymShift(ym,-1)];
   const job = sortedJobs().find(j => ymOf(j.start) <= ym && (!j.end || ymOf(j.end) >= ym));
@@ -6514,20 +6538,20 @@ function renderFinance(){
       if(root && confirm("Bu her ay tekrarlanan bir gider. Bundan sonraki aylarda da durdurulsun mu?")){ root.stopAfter = ymShift(ymOf(e.date), -1);
         db.expenses = db.expenses.filter(x => !((x.fixedOf === root.id || x.id === root.id) && ymOf(x.date) >= ymOf(e.date))); root.fixed = !!db.expenses.find(x => x.id === root.id) && root.fixed; save(); renderAll(); return; } }
     if(e.fixedOf){ const root = db.expenses.find(x => x.id === e.fixedOf); if(root) (root.skip = root.skip || []).push(ymOf(e.date)); }
-    db.expenses = db.expenses.filter(x => x !== e); save(); renderAll(); });
+    finSkipAuto(e); db.expenses = db.expenses.filter(x => x !== e); save(); renderAll(); });
   // ay sonu analizi
   const net = iT - eT, rate = iT ? net/iT*100 : 0;
   $("#monthKpi").innerHTML = `<div data-mw="inc" title="Gelirleri aç"><b>${iT ? tl(iT) : "-"}</b><span>Gelir ›</span></div><div data-mw="exp" title="Giderleri aç"><b>${tl(eT)}</b><span>Gider ›</span></div><div data-mw="net" title="Kalanın nasıl oluştuğunu aç"><b class="${net>=0?"up":"down"}">${iT||eT ? (net>=0?"+":"") + tl(net) : "-"}</b><span>${iT ? `Kalan · %${pct1(rate)}` : "Kalan"}</span></div>`;
   $("#monthKpi").querySelectorAll("[data-mw]").forEach(d => d.onclick = () => openMoneyWin(d.dataset.mw));
   const byCat = {}; ex.filter(e => e.pay !== "yemek").forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + e.amount);
-  const prevYm = ymShift(ym,-1), prevCat = {}; monthExp(prevYm).forEach(e => prevCat[e.cat] = (prevCat[e.cat]||0) + e.amount);
+  const prevYm = ymShift(ym,-1), prevCat = {}; if(!perCut(prevYm)) monthExp(prevYm).forEach(e => prevCat[e.cat] = (prevCat[e.cat]||0) + e.amount);
   const cats = Object.entries(byCat).sort((a,b) => b[1]-a[1]);
   $("#catBars").innerHTML = cats.map(([c,v]) => { const pv = prevCat[c] || 0, dlt = pv ? (v-pv)/pv*100 : null;
     return `<div class="goalrow"><div class="row"><span>${esc(c)}</span><span class="muted">${tl(v)} · %${Math.round(v/eT*100)}${dlt!=null && Math.abs(dlt)>=10 ? ` <span class="${dlt>0?"down":"up"}">${dlt>0?"▲":"▼"}%${Math.abs(dlt).toFixed(0)}</span>` : ""}</span></div><div class="bar"><i style="width:${v/cats[0][1]*100}%;background:${FINPAL[cats.findIndex(x => x[0] === c) % FINPAL.length]}"></i></div></div>`; }).join("");
-  const out = [], pI = incOf(prevYm), pE = expTotal(prevYm);
+  const out = [], pI = perCut(prevYm) ? 0 : incOf(prevYm), pE = perCut(prevYm) ? 0 : expTotal(prevYm);
   const bzN = bizNetM(ym); if(bzN) out.push(`Yan işlerden bu ay net (gelir − gider) <b class="${bzN>=0?"up":"down"}">${tl(bzN)}</b> (${db.biz.map(b => [b.name, bizNetM(ym, b.id)]).filter(x => x[1]).map(([n,v]) => `${esc(n)} ${tl(v)}`).join(", ")}).`);
   if(!iT) out.push(`Bu ayın gelirini girersen kalan para ve tasarruf oranı hesaplanır.`);
-  if(iT && pI) out.push(`Gelirin geçen aya göre <b class="${iT>=pI?"up":"down"}">${iT>=pI?"+":""}%${pct1((iT-pI)/pI*100)}</b>${db.income[ym].prim!=null && db.income[prevYm] && db.income[prevYm].prim!=null ? ` (prim ${tl(db.income[prevYm].prim||0)} → ${tl(db.income[ym].prim||0)})` : ""}.`);
+  if(iT && pI) out.push(`Gelirin geçen aya göre <b class="${iT>=pI?"up":"down"}">${iT>=pI?"+":""}%${pct1((iT-pI)/pI*100)}</b>${db.income[ym] && db.income[ym].prim!=null && db.income[prevYm] && db.income[prevYm].prim!=null ? ` (prim ${tl(db.income[prevYm].prim||0)} → ${tl(db.income[ym].prim||0)})` : ""}.`);
   if(eT && pE) out.push(`Giderin geçen aya göre <b class="${eT<=pE?"up":"down"}">${eT>=pE?"+":""}%${pct1((eT-pE)/pE*100)}</b>.`);
   const jumps = cats.filter(([c,v]) => prevCat[c] && v - prevCat[c] >= Math.max(500, prevCat[c]*0.3));
   if(jumps.length) out.push(`En çok artan kalem: <b>${esc(jumps[0][0])}</b> (${tl(prevCat[jumps[0][0]])} → ${tl(jumps[0][1])}).`);
@@ -6537,7 +6561,7 @@ function renderFinance(){
   if(cur && eT) out.push(`<span class="muted">Ay devam ediyor; analiz ay sonunda kesinleşir.</span>`);
   $("#monthInsights").innerHTML = out.map(x => "▸ " + x).join("<br>");
   // 12 ay grafiği
-  const months = Array.from({length:12}, (_,k) => ymShift(ym, k-11)), I = months.map(incOf), E = months.map(expTotal);
+  const months = Array.from({length:12}, (_,k) => ymShift(ym, k-11)), I = months.map(incOf), E = months.map(m => perCut(m) && !incOf(m) ? 0 : expTotal(m));
   const mx = Math.max(1, ...I, ...E), bw = 11, H = 110;
   $("#yearChart").innerHTML = months.map((m,k) => { const x = 8 + k*29, hi = I[k]/mx*H, he = E[k]/mx*H;
     return `<rect x="${x}" y="${H+4-hi}" width="${bw}" height="${hi}" rx="3" fill="#34d399" opacity="${m===ym?1:.6}"/><rect x="${x+bw+2}" y="${H+4-he}" width="${bw}" height="${he}" rx="3" fill="#fb7185" opacity="${m===ym?1:.6}"/>
@@ -6563,13 +6587,13 @@ function renderFinance(){
   const o2 = [];
   if(giderAvg && bir < acil) o2.push(`Acil durum fonun için <b>${tl(acil - bir)}</b> eksik.${free > 0 ? ` Kalan paranın yarısını ayırırsan ~<b>${Math.ceil((acil-bir)/(free/2))} ayda</b> tamamlanır.` : ""}`);
   else if(giderAvg && bir) o2.push(`<span class="up">Acil durum fonun tamam.</span>`);
-  if(F.hedef && free > 0){ const rem = Math.max(0, F.hedef - Math.max(0, bir - acil)); if(rem) o2.push(`“${esc(F.hedefAd || "Birikim hedefi")}” için kalan ${tl(rem)}; ~<b>${Math.ceil(rem/(free/2))} ay</b>.`); }
+  if(F.hedef && free > 0 && giderAvg){ const rem = Math.max(0, F.hedef - Math.max(0, bir - acil)); if(rem) o2.push(`“${esc(F.hedefAd || "Birikim hedefi")}” için kalan ${tl(rem)}; ~<b>${Math.ceil(rem/(free/2))} ay</b>.`); }
   if(giderAvg) o2.push(`<span class="muted">Hesap, son aylardaki ortalama giderine (${tl(giderAvg)}) ve gelirine (${tl(gelirAvg)}) göre yapıldı.</span>`);
   $("#finInsights").innerHTML = o2.map(x => "▸ " + x).join("<br>");
   renderBiz(); renderDue();
 }
 $("#fwSubs").onclick = () => openFinWin("subs"); $("#fwDebts").onclick = () => openFinWin("debts"); $("#fwCards").onclick = () => openFinWin("cards"); $("#fwPer").onclick = () => openFinWin("period");
-$("#finPrev").onclick = () => { finMonth = ymShift(finMonth, -1); renderFinance(); };
+$("#finPrev").onclick = () => { if(finEdge(finMonth)) return; finMonth = ymShift(finMonth, -1); renderFinance(); };
 $("#finNext").onclick = () => { if(finMonth < finNow()){ finMonth = ymShift(finMonth, 1); renderFinance(); } };
 $("#incForm").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), num = k => f.get(k) === "" ? null : +f.get(k);
   const old = db.income[finMonth] || {};
@@ -7737,6 +7761,7 @@ function showStmtPreview(tx, errs, again){ if(again) return stmtList(tx, errs, [
   tx.sort((a,b) => a.date.localeCompare(b.date));
   const near = (a, b, days) => Math.abs(new Date(a) - new Date(b)) <= days * 864e5;
   tx.forEach(t => { t.key = `${t.date}|${t.amount}|${merchantKey(t.desc)}`; t.dup = db.expenses.some(e => e.imp === t.key) || (db.incImp || []).includes(t.key);
+    if(!t.dup && db.reset && !db.reset.off && db.reset.k && db.reset.k.expenses && t.date < db.reset.cut){ t.dup = true; t.why = "temiz başlangıçtan önce"; }
     if(t.meal && t.kind !== "exp"){ t.cat = "skip"; t.sure = true; t.why = "yemek kartı yüklemesi"; return; }
     if(t.yon === "odeme"){ t.cat = "skip"; t.sure = true; t.why = "kart ödemesi/aktarım"; return; }
     if(!t.dup && t.kind === "exp"){ const man = db.expenses.find(e => !e.imp && !e.subOf && !e.debtOf && Math.abs(e.amount - t.amount) < .01 && near(e.date, t.date, 3)); if(man){ t.dup = true; t.why = "elle girilmiş olabilir: " + (man.note || man.cat || ""); } }
@@ -7799,7 +7824,7 @@ function stmtList(tx, errs, OPTS){
           if(t.kind === "inc"){ r.kind = "in"; if(b.type === "affiliate"){ r.net = t.amount; r.gross = t.amount / (1 - bizCut(b)); r.platform = (b.platforms || []).find(p => asciiUp(t.desc).includes(asciiUp(p))) || "Diğer"; } r.amount = t.amount; ni++; }
           else { r.kind = "out"; r.cat = matchCat(t.desc) || "Diğer"; r.amount = t.amount; ne++; }
           db.bizTx.push(r); db.incImp.push(t.key); undo.push({ k:"del", c:"bizTx", id:r.id }); keys.push(t.key); } return; }
-      if(c.startsWith("inc:")){ const ym = t.date.slice(0,7), f = c.slice(4); if(!(ym in incPrev)) incPrev[ym] = db.income[ym] ? JSON.parse(JSON.stringify(db.income[ym])) : null; const cur = db.income[ym] || {}; sumI += t.amount; keys.push(t.key); if(f === "extra"){ cur.extras = cur.extras || (cur.extra ? [{ id:uid(), amount:cur.extra, note:"Ek gelir" }] : []); cur.extras.push({ id:uid() + Math.random(), amount:t.amount, note:t.desc.slice(0, 40) }); cur.extra = cur.extras.reduce((s2,x) => s2 + x.amount, 0); } else cur[f] = (+cur[f] || 0) + t.amount; cur.note = cur.note || "Ekstreden"; db.income[ym] = cur; db.incImp.push(t.key); ni++; return; }
+      if(c.startsWith("inc:")){ const ym = perOf(t.date), f = c.slice(4); if(!(ym in incPrev)) incPrev[ym] = db.income[ym] ? JSON.parse(JSON.stringify(db.income[ym])) : null; const cur = db.income[ym] || {}; sumI += t.amount; keys.push(t.key); if(f === "extra"){ cur.extras = cur.extras || (cur.extra ? [{ id:uid(), amount:cur.extra, note:"Ek gelir" }] : []); cur.extras.push({ id:uid() + Math.random(), amount:t.amount, note:t.desc.slice(0, 40) }); cur.extra = cur.extras.reduce((s2,x) => s2 + x.amount, 0); } else cur[f] = (+cur[f] || 0) + t.amount; cur.note = cur.note || "Ekstreden"; db.income[ym] = cur; db.incImp.push(t.key); ni++; return; }
       const e = { id:uid() + Math.random(), date:t.date, cat:c, amount:t.amount, note:t.desc.slice(0, 60), imp:t.key, src:"ekstre", pay:t.pay || "", ...(t.brand ? { mealBrand:t.brand } : {}) }; db.expenses.push(e); undo.push({ k:"del", c:"expenses", id:e.id }); ne++; sumE += t.amount; });
     Object.entries(incPrev).forEach(([ym, prev]) => undo.push({ k:"income", ym, prev })); if(keys.length) undo.push({ k:"unimp", keys });
     if(undo.length){ const files = [...new Set(tx.map(t => t.src || t.file))].join(", "); db.chatLast = Date.now(); if(!db.chat.length) db.chatStart = Date.now();
@@ -7828,7 +7853,7 @@ function bizNet(t){ return t.kind === "in" ? (t.net != null ? t.net : t.amount) 
 const bizTxM = (ym, id) => db.bizTx.filter(t => perOf(t.date) === ym && (!id || t.biz === id));
 const isPending = t => t.kind === "in" && t.status === "bekliyor";
 function bizNetM(ym, id){ return bizTxM(ym, id).filter(t => !isPending(t)).reduce((s,t) => s + bizNet(t), 0); }
-function bizYear(id){ const y = finMonth.slice(0,4); return db.bizTx.filter(t => t.biz === id && t.date.startsWith(y) && !isPending(t)).reduce((s,t) => s + bizNet(t), 0); }
+function bizYear(id){ const y = finMonth.slice(0,4); return db.bizTx.filter(t => t.biz === id && perOf(t.date).startsWith(y) && !isPending(t)).reduce((s,t) => s + bizNet(t), 0); }
 function renderBiz(){
   if(!db.biz.length){ $("#bizTabs").innerHTML = ""; $("#bizBody").innerHTML = '<div class="muted">Henüz yan iş yok.</div>'; return; }
   if(!bizOf(bizSel)) bizSel = db.biz[0].id;
@@ -7923,7 +7948,7 @@ function renderBiz(){
   if($("#bizEditCancel")) $("#bizEditCancel").onclick = () => { bizEdit = null; renderBiz(); };
   $("#bizBody").querySelectorAll("[data-bed]").forEach(x => x.onclick = () => { const t = db.bizTx.find(t => String(t.id) === x.dataset.bed); if(t) bizEditTx(t); });
   $("#bizBody").querySelectorAll("[data-bdel]").forEach(x => x.onclick = () => { if(!confirm("Bu kayıt silinsin mi?")) return; db.bizTx = db.bizTx.filter(t => String(t.id) !== x.dataset.bdel); save(); renderFinance(); });
-  $("#bizBody").querySelectorAll("[data-paid]").forEach(x => x.onclick = () => { const t = db.bizTx.find(t => String(t.id) === x.dataset.paid); if(!t) return; t.status = "odendi"; t.paidOn = today(); save(); renderFinance(); });
+  $("#bizBody").querySelectorAll("[data-paid]").forEach(x => x.onclick = () => { const t = db.bizTx.find(t => String(t.id) === x.dataset.paid); if(!t) return; t.status = "odendi"; t.paidOn = today(); if(t.date !== today()){ t.workDate = t.date; t.date = today(); } finMonth = perOf(t.date); save(); renderFinance(); });
   $("#bizSetForm").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), num = k => f.get(k) === "" || f.get(k) == null ? null : +f.get(k);
     b.name = f.get("name").trim() || b.name; b.type = f.get("type");
     if(aff){ b.agencyPct = num("agencyPct"); b.taxPct = num("taxPct"); b.platforms = (f.get("platforms") || "").split(",").map(s => s.trim()).filter(Boolean); }
@@ -8024,7 +8049,7 @@ function showLedgerPreview(b0, tx, errs){
         ni++; }
       else { r.kind = "out"; r.cat = t.cat; r.amount = t.amount; no++; if(t.changed && t.desc) db.finRules["biz:" + merchantKey(t.desc)] = t.cat; }
       if(t.invoice) r.invoice = t.invoice; db.bizTx.push(r); });
-    save(); const ms = [...new Set(tx.map(t => t.date.slice(0,7)))].sort(); if(ms.length) finMonth = ms[ms.length - 1]; renderFinance();
+    save(); const ms = [...new Set(tx.map(t => perOf(t.date)))].sort(); if(ms.length) finMonth = ms[ms.length - 1]; renderFinance();
     $("#impBox").innerHTML = `<h3>✓ ${esc(b0.name)}: ${ni} gelir, ${no} gider eklendi</h3><p class="muted">Kayıtlar ilgili aylara işlendi. Net kalan, Finans sekmesindeki ay sonu analizine de yansıdı.</p><div class="row" style="justify-content:flex-end"><button id="impX">Kapat</button></div>`;
     $("#impX").onclick = () => $("#imp").classList.remove("on"); };
 }
@@ -8038,8 +8063,8 @@ function applySubs(){ let ch = false; const now = nowYm(), td = today();
   db.subs.filter(s => s.active !== false).forEach(s => {
     for(let m = s.since || now; m <= now; m = ymShift(m, 1)){
       const date = `${m}-${pad2(Math.min(+s.day || 1, daysIn(m)))}`; if(date > td) break;
-      if(!db.expenses.some(e => e.subOf === s.id && ymOf(e.date) === m) && !(s.skip || []).includes(m)){
-        db.expenses.push({ id:uid() + Math.random(), date, cat:s.cat || "Eğlence / abonelik", amount:+s.amount, note:s.name, subOf:s.id, pay:s.card || "" }); ch = true; } } });
+      if(!db.expenses.some(e => e.subOf === s.id && ymOf(e.date) === m) && !(s.skip || []).includes(m) && !hasExp(`sub-${s.id}-${m}`)){
+        db.expenses.push({ id:`sub-${s.id}-${m}`, date, cat:s.cat || "Eğlence / abonelik", amount:+s.amount, note:s.name, subOf:s.id, pay:s.card || "" }); ch = true; } } });
   if(ch) save(); }
 function nextDate(day){ const td = today(), ym = nowYm(); let d = `${ym}-${pad2(Math.min(day, daysIn(ym)))}`; if(d < td){ const n = ymShift(ym, 1); d = `${n}-${pad2(Math.min(day, daysIn(n)))}`; } return d; }
 const dShort = d => `${+d.slice(8)} ${AYLAR[+d.slice(5,7)-1].slice(0,3)}`;
@@ -8067,7 +8092,7 @@ function renderMoneyWin(){
     const cats = Object.entries(byCat).sort((a,b) => b[1] - a[1]), list = ex.filter(e => !mwCat || (mwCat === "🍽 Yemek kartı" ? e.pay === "yemek" : e.cat === mwCat && e.pay !== "yemek"));
     const E = mwEdit || {};
     body = `<div class="fwt" style="margin-bottom:12px"><button type="button" data-mc="" class="${mwCat ? "" : "on"}">Hepsi · ${ex.length}</button>${cats.map(([c,v]) => `<button type="button" data-mc="${esc(c)}" class="${mwCat === c ? "on" : ""}">${esc(c)} · ${tl(v)}</button>`).join("")}</div>
-      <div class="fwl">${list.length ? list.map(e => `<div class="fwr"><div class="fwn"><b>${esc(e.note || e.cat)}</b><span>${dd(e.date)} · ${esc(e.cat)}${e.pay === "yemek" ? " · yemek kartı" : e.pay ? " · " + esc(cardName(e.pay)) : ""}${e.biz ? " · yan iş" : ""}${e.fixed || e.fixedOf ? " · her ay" : ""}</span></div><span class="fwa">${tl(e.amount)}</span><button class="ib2" data-mee="${e.biz ? "biz" + e.id : e.id}" title="Düzenle">✎</button><button class="ib2 del" data-med="${e.biz ? "biz" + e.id : e.id}" title="Sil">✕</button></div>`).join("") : '<div class="muted" style="padding:10px 0">Bu dönem gider yok.</div>'}</div>
+      <div class="fwl">${list.length ? list.map(e => `<div class="fwr"><div class="fwn"><b>${esc(e.note || e.cat)}</b><span>${dd(e.date)} · ${esc(e.cat)}${e.pay === "yemek" ? " · yemek kartı" : e.pay ? " · " + esc(cardName(e.pay)) : ""}${e.biz ? " · yan iş" : ""}${e.fixed || e.fixedOf ? " · her ay" : ""}</span></div><span class="fwa">${tl(e.amount)}</span><button class="ib2" data-mee="${e.id}" title="Düzenle">✎</button><button class="ib2 del" data-med="${e.id}" title="Sil">✕</button></div>`).join("") : '<div class="muted" style="padding:10px 0">Bu dönem gider yok.</div>'}</div>
       <form class="fwf" id="mwEF" autocomplete="off"><div class="fwg" style="margin:0">${mwEdit ? "GİDERİ DÜZENLE" : "YENİ GİDER"}</div>
         <div class="row"><select name="cat" style="flex:1.2">${CATS.map(c => `<option${(E.cat || (mwCat && CATS.includes(mwCat) ? mwCat : "Market")) === c ? " selected" : ""}>${c}</option>`).join("")}</select><input name="amount" type="number" min="0" step="0.01" placeholder="Tutar (₺)" required style="flex:1" value="${E.amount ?? ""}"><input name="date" type="date" required style="flex:1.2" value="${E.date || (ym === finNow() ? today() : perFirst(ym))}"></div>
         <div class="row"><input name="note" placeholder="Not" style="flex:2" value="${esc(E.note || "")}"><select name="pay" style="flex:1">${payOpts(E.pay || "")}</select></div>
@@ -8205,14 +8230,14 @@ function applyDebts(){ let ch = false; const td = today(), since = DEBT_SINCE();
   db.debts.forEach(d => (d.items || []).forEach(it => { const when = it.paidOn || it.date;
     if(when > td || when < since || it.skip) return;
     if(db.expenses.some(e => e.debtOf === it.id)) return;
-    db.expenses.push({ id:uid() + Math.random(), date:when, cat:"Kredi / borç", amount:+it.amount, note:`${d.name}${it.label ? " · " + it.label : ""}`, debtOf:it.id, pay:d.card || "" }); ch = true; }));
+    db.expenses.push({ id:`debt-${it.id}`, date:when, cat:"Kredi / borç", amount:+it.amount, note:`${d.name}${it.label ? " · " + it.label : ""}`, debtOf:it.id, pay:d.card || "" }); ch = true; }));
   if(ch) save(); }
 function debtStats(d){ const its = [...(d.items || [])].sort((a,b) => a.date.localeCompare(b.date)), open = its.filter(it => !itemPaid(it));
   const total = its.reduce((t,i) => t + +i.amount, 0), rem = open.reduce((t,i) => t + +i.amount, 0);
   return { its, open, total, rem, next:open[0], end:its.length ? its[its.length-1].date : null, paidPct: total ? (total - rem) / total * 100 : 0 }; }
-function upcoming(days){ const td = today(), lim = new Date(Date.now() + days * 864e5).toISOString().slice(0,10), out = [];
-  db.subs.filter(s => s.active !== false).forEach(s => { const d = nextDate(+s.day); if(d <= lim) out.push({ date:d, name:s.name, amount:+s.amount, kind:"abonelik" }); });
-  db.debts.forEach(dd => (dd.items || []).forEach(it => { if(!itemPaid(it) && it.date <= lim) out.push({ date:it.date, name:dd.name + (it.label ? " · " + it.label : ""), amount:+it.amount, kind:"borç" }); }));
+function upcoming(days){ const td = today(), lim = addDays(td, days), out = [];
+  db.subs.filter(s => s.active !== false).forEach(s => { const d = nextDate(+s.day); if(d <= lim && !(s.skip || []).includes(ymOf(d))) out.push({ date:d, name:s.name, amount:+s.amount, kind:"abonelik" }); });
+  db.debts.forEach(dd => (dd.items || []).forEach(it => { if(!it.skip && !itemPaid(it) && it.date <= lim) out.push({ date:it.date, name:dd.name + (it.label ? " · " + it.label : ""), amount:+it.amount, kind:"borç" }); }));
   { const sd = nextDate(+(db.finance.stmtDay || 7)); if(sd <= lim) out.push({ date:sd, name:"📥 Ekstre günü: tüm ekstreleri yükle", amount:null, kind:"ekstre" }); }
   db.cards.filter(c => c.type !== "banka" && c.due).forEach(c => { const d = nextDate(+c.due); if(d <= lim) out.push({ date:d, name:`${c.name} son ödeme günü`, amount:null, kind:"kart" }); });
   return out.sort((a,b) => a.date.localeCompare(b.date)); }
@@ -8247,7 +8272,7 @@ function bindDebts(B){
   B.querySelectorAll("[data-ie]").forEach(x => x.onclick = () => { const [di, ii] = x.dataset.ie.split("|"), d = db.debts.find(d => d.id === di); itemEdit = { d:di, it:d.items.find(i => i.id === ii) }; renderFinWin(); });
   B.querySelectorAll("[data-id]").forEach(x => x.onclick = () => { const [di, ii] = x.dataset.id.split("|"), d = db.debts.find(d => d.id === di); if(!confirm("Bu taksit silinsin mi?")) return; d.items = d.items.filter(i => i.id !== ii); save(); renderFinWin(); });
   B.querySelectorAll("[data-iform]").forEach(f => f.onsubmit = e => { e.preventDefault(); const F = new FormData(f), d = db.debts.find(d => d.id === f.dataset.iform), rec = { date:F.get("date"), label:F.get("label").trim(), amount:+F.get("amount") };
-    if(itemEdit && itemEdit.d === d.id){ Object.assign(itemEdit.it, rec); const ex = db.expenses.find(x => x.debtOf === itemEdit.it.id); if(ex){ ex.amount = rec.amount; } } else d.items.push(Object.assign({ id:"i" + uid() + Math.round(Math.random()*999) }, rec));
+    if(itemEdit && itemEdit.d === d.id){ Object.assign(itemEdit.it, rec); const ex = db.expenses.find(x => x.debtOf === itemEdit.it.id); if(ex){ if(!itemEdit.it.paidOn && rec.date > today()) db.expenses = db.expenses.filter(y => y !== ex); else { ex.amount = rec.amount; if(!itemEdit.it.paidOn) ex.date = rec.date; } } } else d.items.push(Object.assign({ id:"i" + uid() + Math.round(Math.random()*999) }, rec));
     itemEdit = null; applyDebts(); save(); renderFinWin(); });
   $("#debtForm").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target);
     if(debtEdit){ Object.assign(debtEdit, { name:f.get("name").trim(), kind:f.get("kind").trim(), card:f.get("card") }); debtEdit = null; save(); renderFinWin(); return; }
@@ -8668,8 +8693,8 @@ const profileSummary = () => { const P = db.profile; return P ? `Değerleri: ${P
 /* --- Ay sonu raporu --- */
 const perName = p => `${AYLAR[+p.slice(5,7) - 1]} ${p.slice(0,4)} dönemi`;
 const inPer = (d, p) => d && perOf(d) === p;
-function reportDue(){ const p = ymShift(finNow(), -1); return (db.reportsSeen || []).includes(p) || (!monthExp(p).length && !incOf(p)) ? null : p; }
-function reportData(p){ const inc = incOf(p), exp = expTotal(p), pp = ymShift(p, -1), expP = expTotal(pp), cats = {};
+function reportDue(){ const p = ymShift(finNow(), -1); return (db.reportsSeen || []).includes(p) || (!monthExp(p).length && !incOf(p)) || perCut(p) ? null : p; }
+function reportData(p){ const inc = incOf(p), exp = expTotal(p), pp = ymShift(p, -1), expP = perCut(pp) ? 0 : expTotal(pp), cats = {};
   monthExp(p).forEach(e => cats[e.cat] = (cats[e.cat] || 0) + e.amount);
   const top = Object.entries(cats).sort((a,b) => b[1] - a[1]).slice(0, 4), meal = monthExpAll(p).filter(e => e.pay === "yemek").reduce((t,e) => t + e.amount, 0);
   const paid = db.debts.reduce((t,d) => t + (d.items || []).filter(i => itemPaid(i) && inPer(i.paidOn || i.date, p)).reduce((a,i) => a + +i.amount, 0), 0), rem = db.debts.reduce((t,d) => t + debtStats(d).rem, 0);
@@ -8685,7 +8710,8 @@ function reportNotes(R){ const n = [];
   if(R.goalY){ const exp = R.goalY * (+R.p.slice(5,7)) / 12; if(R.readY + .5 < exp) n.push(`Okuma hedefinin gerisindesin: ${R.readY}/${R.goalY} (bu ay itibarıyla ~${Math.round(exp)} olmalıydı).`); }
   if(!n.length) n.push("Bu dönem için yeterli veri yok; ekstreleri ve günlüğü doldurdukça rapor zenginleşir.");
   return n.slice(0, 4); }
-function reportOpen(p){ p = p || ymShift(finNow(), -1); const R = reportData(p), k = (v, l, c) => `<div><b style="color:${c || "var(--text)"}">${v}</b><span>${l}</span></div>`;
+const tzFirst = () => { const R = db.reset; return R && !R.off && R.k && R.k.expenses ? (perCut(perOf(R.cut)) ? ymShift(perOf(R.cut), 1) : perOf(R.cut)) : null; };   // analizin başladığı ilk tam dönem
+function reportOpen(p){ p = p || ymShift(finNow(), -1); if(tzFirst() && p < tzFirst()){ popOpen(`<h3>Rapor için biraz erken</h3><p class="muted">Temiz başlangıçtan sonraki ilk tam dönem ${perLabel(tzFirst()).replace(/<[^>]+>/g, " ")}. Dönem bitince raporu burada olur.</p><div class="row" style="justify-content:flex-end"><button type="button" id="rpX">Kapat</button></div>`); $("#rpX").onclick = popClose; return; } const R = reportData(p), k = (v, l, c) => `<div><b style="color:${c || "var(--text)"}">${v}</b><span>${l}</span></div>`;
   let inv = ""; try { const B = invBase(), S = invSteps(B), i = S.findIndex(s => !stepDone(s)); inv = `${i < 0 ? "Tüm basamaklar tamam" : `Adım ${i + 1}/6: ${S[i].t}`} · birikim ${tl(B.bir)} · portföy ${tl(B.port)}`; } catch(e){}
   const job = (sortedJobs().find(j => !j.end) || sortedJobs().at(-1));
   popOpen(`<div class="rp"><div class="rph"><button type="button" id="rpPrev">‹</button><div><h3>📊 ${perName(p)}</h3><span class="muted">${perLabel(p).replace(/<span[\s\S]*<\/span>/, "").replace(/<[^>]+>/g, "")}</span></div><button type="button" id="rpNext"${p >= ymShift(finNow(), -1) ? " disabled" : ""}>›</button><button type="button" id="rpX" class="ivib" style="margin-left:auto">✕</button></div>
@@ -8698,7 +8724,7 @@ function reportOpen(p){ p = p || ymShift(finNow(), -1); const R = reportData(p),
       <div class="rps"><b>🏆 Kazanımlar</b>${R.wk.filter(w => w.win).map(w => `<p>▸ ${esc(w.win)}</p>`).join("") || "<p class='muted'>Haftalık kontrolde yazdığın kazanımlar burada toplanır</p>"}</div>
       <div class="rps"><b>💼 Kariyer ve hedefler</b>${job ? `<p>${esc(job.title)} · ${esc(job.company)}</p>` : ""}${db.goals.filter(g => !g.sample).slice(0,4).map(g => `<p>${esc(g.title)} <span>%${goalPct(g)}</span></p>`).join("") || "<p class='muted'>Hedef yok</p>"}</div></div></div>`);
   db.reportsSeen = [...new Set([...(db.reportsSeen || []), p])]; save();
-  $("#rpX").onclick = popClose; $("#rpPrev").onclick = () => reportOpen(ymShift(p, -1)); $("#rpNext").onclick = () => reportOpen(ymShift(p, 1)); }
+  $("#rpX").onclick = popClose; { const c = tzFirst(); if(c && ymShift(p, -1) < c) $("#rpPrev").disabled = true; } $("#rpPrev").onclick = () => reportOpen(ymShift(p, -1)); $("#rpNext").onclick = () => reportOpen(ymShift(p, 1)); }
 
 document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#imp").dataset.win === "life") popClose(); });
 /* ===================== ALIŞVERİŞ (istek listesi) ===================== */
@@ -8712,7 +8738,7 @@ const guessSCat = n => { const u = trUp(n) + " " + asciiUp(n); return (SCAT_RX.f
 let sMode = "3d", sCat = "", sSel = null, sEditing = null;
 const S = { ready:false, failed:false, picks:[], tex:{}, dirty:true, raf:0, panX:0, panY:0, zoom:1, hover:null };
 /* --- finans bağlantısı --- */
-function freeMonthly(){ const ps = [1,2,3].map(k => ymShift(finNow(), -k)).filter(p => incOf(p) > 0); if(!ps.length) return null; return ps.reduce((t,p) => t + incOf(p) - expTotal(p), 0) / ps.length; }
+function freeMonthly(){ const ps = [1,2,3].map(k => ymShift(finNow(), -k)).filter(p => incOf(p) > 0 && !perCut(p)); if(!ps.length) return null; return ps.reduce((t,p) => t + incOf(p) - expTotal(p), 0) / ps.length; }
 function saveLine(price){ const f = freeMonthly(); if(f == null) return "Birkaç ay gelir/gider kaydı oluşunca kaç günde biriktireceğini hesaplarım.";
   if(f <= 0) return "Son aylarda ay sonunda artan para görünmüyor; önce bütçede yer açmak gerekir.";
   const d = Math.ceil(price / (f / 30)); return `Ayda ortalama <b>${tl(f)}</b> artıyor. Hepsini buna ayırırsan <b>${d} günde</b>, yarısını ayırırsan <b>${d * 2} günde</b> alırsın.`; }
@@ -9093,7 +9119,8 @@ async function ocrRateMore(R, items){ const got = items.filter(it => it.rz), mis
 const KL = s => String(s || "").toLocaleLowerCase("tr-TR");
 const K_MON = ["ocak","şubat","mart","nisan","mayıs","haziran","temmuz","ağustos","eylül","ekim","kasım","aralık"];
 const K_DAY = ["pazar","pazartesi","salı","çarşamba","perşembe","cuma","cumartesi"];
-function kDate(t, fut){ const d0 = new Date(today() + "T12:00:00"), add = n => { const d = new Date(d0); d.setDate(d.getDate() + n); return dstr(d); }, s = KL(t);
+function kDate(t, fut){ const d = kDate0(t, fut); return d ? `${d.slice(0, 8)}${pad2(Math.min(+d.slice(8), daysIn(d.slice(0, 7))))}` : d; }
+function kDate0(t, fut){ const d0 = new Date(today() + "T12:00:00"), add = n => { const d = new Date(d0); d.setDate(d.getDate() + n); return dstr(d); }, s = KL(t);
   if(/\bevvelsi gün|önceki gün|\b2 gün önce/.test(s)) return add(-2); if(/\bdün\b/.test(s)) return add(-1); if(/\byarın\b/.test(s)) return add(1); if(/\bbugün\b/.test(s)) return today();
   let m = s.match(/(\d+)\s*gün (önce|sonra)/); if(m && +m[1] <= 60) return add(m[2] === "önce" ? -m[1] : +m[1]);
   m = s.match(/\b(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?\b/); if(m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= 31){ let y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : +today().slice(0, 4);
@@ -9288,14 +9315,14 @@ function qWhen(n){ const td = today(), ym = td.slice(0, 7), toks = n.split(" "),
   if(/\byarin\b|\byarn\b/.test(n)) return R(qDate(td, 1), qDate(td, 1), "yarın");
   if(/\bbugun|\bbu gun\b|\bbugn/.test(n)) return R(td, td, "bugün");
   if(/\bdun\b/.test(n)) return R(qDate(td, -1), qDate(td, -1), "dün", "day");
-  { const i = toks.findIndex(t => /^ayin$|^ayn$/.test(t)); if(i >= 0){ const x = qNumAt(toks, i + 1); if(x && x.v >= 1 && x.v <= 31){ let d = qDayIn(ym, x.v); if(d < td) d = qDayIn(ymShift(ym, 1), x.v); return R(d, d, `ayın ${qSfx(x.v)} (${qD(d)})`); } } }
+  { const i = toks.findIndex(t => /^ayin$|^ayn$/.test(t)); if(i >= 0){ const x = qNumAt(toks, i + 1); if(x && x.v >= 1 && x.v <= 31){ let d = qDayIn(ym, x.v); if(d < td && !QPAST.test(n)) d = qDayIn(ymShift(ym, 1), x.v); else if(d > td && QPAST.test(n)) d = qDayIn(ymShift(ym, -1), x.v); return R(d, d, `ayın ${qSfx(x.v)} (${qD(d)})`); } } }
   { const loc = t => /(nde|nda|inci|nci|uncu|ncu)$/.test(t); const mi = toks.findIndex(t => QMON.some(a => t.startsWith(a.slice(0, 3)) && t.startsWith(a.slice(0, Math.min(a.length, 4)))));
     for(let i = 0; i < toks.length; i++){ if(!loc(toks[i]) || (i > 0 && /^(ayin|ayn)$/.test(toks[i - 1]))) continue; const x = qNumAt(toks, i); if(!x || x.v < 1 || x.v > 31 || /^(on|yirmi|otuz)$/.test(toks[i]) && x.k === 1 && !loc(toks[i])) continue;
-      if(mi >= 0 && mi === i - 1){ const k = QMON.findIndex(a => toks[mi].startsWith(a.slice(0, 4)) || toks[mi].startsWith(a)); let y = +td.slice(0, 4), d = `${y}-${qPad(k + 1)}-${qPad(Math.min(x.v, daysIn(y + "-" + qPad(k + 1))))}`; if(d < td && !QPAST.test(n)) d = `${y + 1}${d.slice(4)}`; return R(d, d, qD(d)); }
-      if(mi < 0){ let d = qDayIn(ym, x.v); if(d < td && !QPAST.test(n)) d = qDayIn(ymShift(ym, 1), x.v); return R(d, d, `ayın ${qSfx(x.v)} (${qD(d)})`); } } }
+      if(mi >= 0 && mi === i - 1){ const k = QMON.findIndex(a => toks[mi].startsWith(a.slice(0, 4)) || toks[mi].startsWith(a)); let y = +td.slice(0, 4), d = `${y}-${qPad(k + 1)}-${qPad(Math.min(x.v, daysIn(y + "-" + qPad(k + 1))))}`; if(d < td && !QPAST.test(n)) d = `${y + 1}${d.slice(4)}`; else if(d > td && QPAST.test(n)) d = `${y - 1}${d.slice(4)}`; return R(d, d, qD(d)); }
+      if(mi < 0){ let d = qDayIn(ym, x.v); if(d < td && !QPAST.test(n)) d = qDayIn(ymShift(ym, 1), x.v); else if(d > td && QPAST.test(n)) d = qDayIn(ymShift(ym, -1), x.v); return R(d, d, `ayın ${qSfx(x.v)} (${qD(d)})`); } } }
   for(let i = 0; i < toks.length; i++){ const k = QMON.findIndex(a => toks[i + 1] && toks[i + 1].startsWith(a.slice(0, 3)) && (toks[i + 1].startsWith(a) || toks[i + 1].length <= a.length + 4)); if(k < 0) continue;
     const x = qNumAt(toks, i); if(!x || x.v < 1 || x.v > 31) continue; let y = +td.slice(0, 4); const yy = (toks[i + 2] || "").match(/^(20\d\d)$/); if(yy) y = +yy[1];
-    let d = `${y}-${qPad(k + 1)}-${qPad(Math.min(x.v, daysIn(y + "-" + qPad(k + 1))))}`; if(!yy && d < td && /odeme|odey|gelecek|var mi|ne var|olacak|planl/.test(n)) d = `${y + 1}${d.slice(4)}`; return R(d, d, qD(d)); }
+    let d = `${y}-${qPad(k + 1)}-${qPad(Math.min(x.v, daysIn(y + "-" + qPad(k + 1))))}`; const nxt = /odeme|odey|gelecek|var mi|ne var|olacak|planl/.test(n); if(!yy && d < td && !QPAST.test(n) && (nxt || addDays(td, -180) > d)) d = `${y + 1}${d.slice(4)}`; else if(!yy && d > td && (QPAST.test(n) || !nxt && addDays(td, 180) < d)) d = `${y - 1}${d.slice(4)}`; return R(d, d, qD(d)); }
   if((m = n.match(/\b(?:onumuzdeki|gelecek|sonraki|onumdeki)?\s*(\d{1,3}|bir|iki|uc|dort|bes|on|yedi)\s*gun(?:\s*(?:icinde|icerisinde|boyunca|daha))?\b/)) && /icinde|icerisinde|onumuzdeki|gelecek|boyunca|sonraki|onumdeki/.test(n)){
     const k = /^\d/.test(m[1]) ? +m[1] : (QNUM.find(([a]) => a === m[1]) || [0, 7])[1]; return R(td, qDate(td, k), `önümüzdeki ${k} gün`); }
   if(/\bhaftaya\b|\bgelecek hafta|\bonumuzdeki hafta|\bsonraki hafta|\bhaftaya ki|\bseneye hafta/.test(n)){ const mo = qDate(td, 7 - qWd(td)); return R(mo, qDate(mo, 6), "gelecek hafta"); }
@@ -9306,7 +9333,7 @@ function qWhen(n){ const td = today(), ym = td.slice(0, 7), toks = n.split(" "),
   if(/\bgecen ay|\bonceki ay/.test(n)){ const p = ymShift(ym, -1); return R(p + "-01", end(p), ymLabel(p), "pastmonth"); }
   if(/\bay sonuna|\bay sonu|\bay bitene|\bay bitmeden/.test(n)) return R(td, end(ym), "ay sonuna kadar");
   if(/\bmaas gun|\bmaas yatinca|\bmaas yattiginda|\bmaastan sonra/.test(n)){ const d = nextDate(finStart() > 1 ? finStart() : 5); return R(d, d, `maaş günü (${qD(d)})`); }
-  for(let k = 0; k < 12; k++) if(new RegExp("\\b" + QMON[k] + "(da|de|ta|te|ayinda|ayi|in|un)?\\b").test(n)){ let y = +td.slice(0, 4); if(`${y}-${qPad(k + 1)}` < ym && !/gecen|gectigimiz/.test(n) && !QPAST.test(n)) y++; const a = `${y}-${qPad(k + 1)}`; return R(a + "-01", end(a), ymLabel(a), a < ym ? "pastmonth" : "month"); }
+  for(let k = 0; k < 12; k++) if(new RegExp("\\b" + QMON[k] + "(da|de|ta|te|ayinda|ayi|in|un)?\\b").test(n)){ let y = +td.slice(0, 4); if(`${y}-${qPad(k + 1)}` < ym && !/gecen|gectigimiz/.test(n) && !QPAST.test(n)) y++; else if(`${y}-${qPad(k + 1)}` > ym && !/\b20\d\d\b/.test(n) && (/gecen|gectigimiz/.test(n) || QPAST.test(n) || !/odeme|odey|gelecek|var mi|ne var|olacak|planl|bitecek|yatacak/.test(n) && `${y}-${qPad(k + 1)}` > ymShift(ym, 6))) y--; { const Y = (n.match(/\b(20\d\d)\b/) || [])[1]; if(Y) y = +Y; } const a = `${y}-${qPad(k + 1)}`; return R(a + "-01", end(a), ymLabel(a), a < ym ? "pastmonth" : "month"); }
   if(/\bbu ay\b|\bbu ayki|\bbu ayin\b|\bbu ay ki|\baylik\b/.test(n)) return R(ym + "-01", end(ym), "bu ay", "month");
   if(/\bbu yil|\bbu sene|\byil boyunca|\bsene boyunca/.test(n)) return R(td.slice(0, 4) + "-01-01", td.slice(0, 4) + "-12-31", "bu yıl", "year");
   if(/\bgecen yil|\bgecen sene/.test(n)){ const y = +td.slice(0, 4) - 1; return R(y + "-01-01", y + "-12-31", "geçen yıl", "pastyear"); }
@@ -9348,13 +9375,13 @@ function qExp(n, W){ const per = !W || W.kind === "month" || W.kind === "pastmon
   const big = X.slice().sort((a, b) => b.amount - a.amount).slice(0, 3);
   return `${cap(lab)}${what ? " " + what : ""} toplam ${tl(sum)} harcanmış (${X.length} kayıt).${X.length > 1 ? ` En büyükleri: ${big.map(e => `${e.note || e.cat} ${tl(e.amount)}`).join(", ")}.` : ""}${meal && (db.finance.meal || {}).amount ? ` Yemek kartında ${tl(db.finance.meal.amount - sum)} kaldı.` : ""}`; }
 const cap = s => s ? s[0].toLocaleUpperCase("tr-TR") + s.slice(1) : s;
-function qInc(n, W){ const p = W && /month/.test(W.kind) ? (finStart() > 1 ? W.from.slice(0, 7) : W.from.slice(0, 7)) : finNow(), R = db.income[p] || {}, inc = incOf(p), lab = perLabel(p).replace(/<[^>]+>/g, "");
+function qInc(n, W){ const p = W && /month/.test(W.kind) && W.from.slice(0, 7) !== nowYm() ? W.from.slice(0, 7) : finNow(), R = db.income[p] || {}, inc = incOf(p), lab = perLabel(p).replace(/<[^>]+>/g, "");
   if(W && W.kind === "month" && p > finNow() || /ne zaman.*maas|maas.*ne zaman|maas.*yat(acak|icak)|maas gunu/.test(n)){ const d = nextDate(finStart() > 1 ? finStart() : 5), s = curSalary();
     return `Sıradaki maaş günü ${qDw(d)}${s ? `, beklenen net maaş yaklaşık ${tl(s)}` : ""}.${finStart() <= 1 ? " (Maaş günü ayarlanmamış, 5'i varsaydım: Finans › Dönem.)" : ""}`; }
   if(!inc) return `${cap(lab)} için gelir girilmemiş.${curSalary() ? ` Kariyerdeki güncel net maaşın ${tl(curSalary())}.` : ""}`;
   return `${cap(lab)} geliri ${tl(inc)}: maaş ${tl(+R.base || 0)}${+R.prim ? `, prim ${tl(+R.prim)}` : ""}${(R.extras || []).length ? `, ek gelir ${(R.extras || []).map(x => `${x.note || "ek"} ${tl(+x.amount)}`).join(", ")}` : ""}${bizInM(p) ? `, yan iş ${tl(bizInM(p))}` : ""}.`; }
-function qNet(n, W){ const p = finNow(), inc = incOf(p), ex = expTotal(p), lab = perLabel(p).replace(/<[^>]+>/g, ""), bk = db.cards.filter(c => c.type === "banka" && c.balance != null && c.balance !== "");
-  const left = qPays(today(), addDays(nextDate(finStart() > 1 ? finStart() : 1), -1)).filter(x => x.amount != null).reduce((t, x) => t + x.amount, 0);
+function qNet(n, W){ const p = W && W.kind === "pastmonth" ? W.from.slice(0, 7) : finNow(), inc = incOf(p), ex = expTotal(p), lab = perLabel(p).replace(/<[^>]+>/g, ""), bk = db.cards.filter(c => c.type === "banka" && c.balance != null && c.balance !== "");
+  const left = p !== finNow() ? 0 : qPays(today(), addDays(nextDate(finStart() > 1 ? finStart() : 1), -1)).filter(x => x.amount != null).reduce((t, x) => t + x.amount, 0);
   if(/bakiye|hesab|bankada|param var|ne kadar param|kac param|nakit/.test(n) && bk.length) return `Banka hesaplarında toplam ${tl(bk.reduce((t, c) => t + +c.balance, 0))}: ${bk.map(c => `${c.name} ${tl(+c.balance)}`).join(", ")}. (Bakiyeleri sen giriyorsun; son girdiğin değerler.)`;
   return `${cap(lab)}: gelir ${tl(inc)}, gider ${tl(ex)}, kalan ${tl(inc - ex)}.${left ? ` Dönem bitene kadar ${tl(left)} daha ödeme görünüyor; ödeyince yaklaşık ${tl(inc - ex - left)} kalır.` : ""}${inc ? "" : " Bu dönemin geliri girilmemiş."}`; }
 
@@ -9413,7 +9440,7 @@ function qHabit(n, W){ const H = hbList(); if(!H.length) return "Günlük tik ma
 function qLib(n, kind, W){ const isB = kind === "kitap", L = isB ? db.books : db.media.filter(m => m.type === kind), S = isB ? LIBST.kitap : LIBST[kind], nm = isB ? "kitap" : kind;
   const one = qFind(n, L, x => x.title); if(one && !/\bkac (film|dizi|kitap)|liste|hangi/.test(n)) return `${one.title}${one.year ? " (" + one.year + ")" : ""}: ${one.status}${one.rating ? `, puanın ${rTxt(one.rating)}/10` : ""}${one.director ? ", yönetmen " + one.director : one.author ? ", yazar " + one.author : ""}${one.genre ? ", " + one.genre : ""}.`;
   let st = /izlenecek|izleyece|izlemek ist|okunacak|okuyaca|okumak ist|listemde/.test(n) ? S[0] : /izliyor|okuyor|devam/.test(n) ? S[1] : /izledi|izlemis|okudu|okumus|bitirdi|bitti/.test(n) ? S[2] : null;
-  let X = st ? L.filter(x => x.status === st) : L; if(W && st === S[2]) X = X.filter(x => (x.doneOn || x.end || x.added || "") >= W.from && (x.doneOn || x.end || x.added || "9") <= W.to);
+  let X = st ? L.filter(x => x.status === st) : L; if(W && st === S[2]) X = X.filter(x => (x.finished || "") >= W.from && (x.finished || "9") <= W.to);
   if(/en iyi|en sevdi|en yuksek|favori/.test(n)){ const T = L.filter(x => x.rating).sort((a, b) => b.rating - a.rating).slice(0, 5); return T.length ? `En yüksek puanlı ${nm}lar: ${T.map(x => `${x.title} ${rTxt(x.rating)}`).join(", ")}.` : `Puanlı ${nm} yok.`; }
   return X.length ? `${st ? cap(st) : "Kütüphanede"} ${X.length} ${nm}${st ? "" : ` (${S.map(s => `${s} ${L.filter(x => x.status === s).length}`).join(", ")})`}: ${X.slice(-8).reverse().map(x => x.title).join(", ")}${X.length > 8 ? "…" : ""}.` : `${st ? cap(st) + " " : ""}${nm} yok.`; }
 function qWish(n){ const L = db.wish.filter(w => !w.bought); if(!L.length) return "İstek listen boş.";
@@ -9423,7 +9450,7 @@ function qInv(n){ const H = IV().hold; if(!H.length) return "Yatırım sekmesind
   const k = /altin/.test(n) ? "altin" : /hisse|temettu|borsa/.test(n) ? "hisse" : /bitcoin|btc|kripto/.test(n) ? "btc" : null, T = invTot(k), X = H.filter(h => !k || h.kind === k);
   return `${k ? INV_K[k].t : "Yatırımların"}: değer ${tl(T.v)}, maliyet ${tl(T.c)}, ${T.v - T.c >= 0 ? "kâr" : "zarar"} ${tl(Math.abs(T.v - T.c))}. ${X.slice(0, 6).map(h => `${h.name} ${h.qty} ${INV_K[h.kind] ? INV_K[h.kind].unit : ""}`).join(", ")}. Fiyatlar son güncellemeden; yatırım tavsiyesi değildir.`; }
 function qGoals(n){ const G = db.goals.filter(g => !g.sample); if(!G.length) return "Kayıtlı hedefin yok."; const one = qFind(n, G, g => g.title);
-  const row = g => `${g.title}: ${goalYear(g)} (${goalLeft(g)} yıl kaldı), %${goalPct(g)}`; if(one) return row(one) + ".";
+  const row = g => `${g.title}: ${goalYear(g)} (${goalYear(g) < YNOW() ? "süresi geçti" : goalLeft(g) ? goalLeft(g) + " yıl kaldı" : "bu yıl"}), %${goalPct(g)}`; if(one) return row(one) + ".";
   return `Hedeflerin:\n${G.slice().sort((a, b) => goalYear(a) - goalYear(b)).slice(0, 8).map(g => "• " + row(g)).join("\n")}`; }
 function qDec(n){ const D = db.decisions; if(!D.length) return "Kayıtlı karar yok."; const due = D.filter(d => !d.result && d.reviewOn && d.reviewOn <= addDays(today(), 7));
   return `Son kararlar: ${D.slice(0, 4).map(d => d.title).join("; ")}.${due.length ? ` Sonucu sorulacak ${due.length} karar var.` : ""}`; }
@@ -9607,6 +9634,15 @@ $("#chatSave").onclick = chatExtract;
 function renderAll(){ clearTimeout(renderAll.ib); renderAll.ib = setTimeout(() => imgBadCheck(), 4000); meetApply(); mobileSync(); renderBackup(); renderCareer(); renderModels(); renderSuggestions(); renderInsights(); renderChat(); renderJournal(); renderGoals(); renderFinance(); renderInvest(); renderLibrary(); renderToday(); renderDays(); renderHabits(); renderWeekly(); renderProfile(); renderShop(); renderMeet(); const dueN = renderDecisions();
   if(dueN) $("#todayNudge").insertAdjacentHTML("beforeend", ` <span class="nudge">Sonucu sorulacak ${dueN} kararın var <button class="small" onclick="showView('decisions')">Bak</button></span>`); }
 setInterval(() => $("#clock").textContent = new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}), 1000);
+/* sayfa açıkken gün, dönem ya da yıl değişirse: otomatik giderler yazılır, ekrandaki tarihler yeni güne geçer */
+let dayNow = today();
+function dayTick(){ const t = today(); if(t === dayNow) return; const a = document.activeElement; if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.value && a.type !== "checkbox") return;
+  const o = dayNow, op = perOf(o), jf = $("#jForm"), je = entry(o) || {}, same = ["is","ogrenme","spor","proje","uyku","para","paraNot","not"].every(k => String(jf.elements[k].value) === String(je[k] ?? "")) && jScale.enerji === (je.enerji || 0) && jScale.ruh === (je.ruh || 0);
+  dayNow = t; if(finMonth === op) finMonth = finNow(); const ed = $("#expForm").elements.date; if(ed.value === o && !$("#expForm").dataset.edit) ed.value = t;
+  if($("#jDate").value === o && same){ $("#jDate").value = t; loadJournalForm(); }
+  if(o.slice(0, 4) !== t.slice(0, 4) && !goalEdit) $("#goalYear").innerHTML = goalYearOpts(YNOW() + 1);
+  applyFixed(); chatAutoEnd(); renderAll(); }
+setInterval(dayTick, 30e3); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") dayTick(); }); addEventListener("focus", dayTick);
 applyFixed(); chatAutoEnd(); renderAdvisors(); renderAll(); renderChatHistB(); loadJournalForm(); checkEmbeddedImport(); setTimeout(() => imgBadCheck(), 6000);
 $("#bookWebOn").checked = bookWeb(); $("#bookWebOn").onchange = () => LS.setItem(KEY + "-bookweb", $("#bookWebOn").checked ? "1" : "0");
 $("#stmtFile2").onchange = e => { const fs = [...e.target.files]; e.target.value = ""; if(fs.length) importStatements(fs); };
@@ -9721,6 +9757,7 @@ async function sPull(){ const ref = await gh("/git/ref/heads/main", { headers:SY
   const keep = SY.base.join ? JSON.parse(JSON.stringify({ media:db.media || [], books:db.books || [], pics:db.pics || [], why:db.why || [] })) : null;
   SY.joining = !!SY.base.join; sMerge(ch); SY.joining = false; delete SY.base.join;
   if(keep){ db = sJoinImport(keep, db); try { LS.setItem(KEY, JSON.stringify(db)); } catch(e){} cRenderSafe(); }
+  if(typeof tzArrive === "function" && tzArrive()){ try { LS.setItem(KEY, JSON.stringify(db)); } catch(e){} cRenderSafe(); }   // başka cihazda temiz başlangıç yapıldı
   SY.base.pics = PS; SY.base.ai = ((tree.tree || []).find(t => t.path === "a/ai.m") || {}).sha || ""; SY.base.head = head; SY.base.tree = com.tree.sha;
   let wn = 0; WQ.forEach(p => { if(SY.base.wSeen[p]) return; SY.base.wSeen[p] = 1; const m = p.match(/^w\/(\d{8})(?:-?\d{4,6})?-([a-z]\d{1,3})\.t$/i);
     if(m && typeof hbWidget === "function"){ try { if(hbWidget(m[2].toLowerCase(), m[1].slice(0,4) + "-" + m[1].slice(4,6) + "-" + m[1].slice(6,8))) wn++; } catch(e){} } });
@@ -9737,15 +9774,27 @@ function sJoinImport(L, d){ const nt = t => String(t || "").toLocaleLowerCase("t
         const g = sig(y); if(g && d[k].some(z => sig(z) === g || (sig(z) || "").split("|").slice(0, 2).join("|") === g.split("|").slice(0, 2).join("|") && (!z.year || !y.year))) return; }
       if(js.has(JSON.stringify(y))) return; d[k].push(y); }); });
   return d; }
+/* iki cihaz aynı kaydı çevrimdışıyken değiştirdiyse alan alan birleştir (ör. aynı günün iki ayrı tiki, gelir ile ek gelir). Aynı alan çakışırsa bu cihazdaki kalır. */
+function s3(o, l, r){ const c = x => x === undefined ? "" : cCanon(x); if(c(l) === c(r) || c(r) === c(o)) return l; if(c(l) === c(o)) return r;
+  const ob = x => x && typeof x === "object" && !Array.isArray(x);
+  if(ob(l) && ob(r)){ const b = ob(o) ? o : {}, out = {}; new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => { const v = s3(b[k], l[k], r[k]); if(v !== undefined) out[k] = v; }); return out; }
+  if(Array.isArray(l) && Array.isArray(r)){ const b = Array.isArray(o) ? o : [], id = x => ob(x) ? (x.id != null ? "#" + x.id : c(x)) : c(x), M = a => new Map(a.map(x => [id(x), x])), B = M(b), LM = M(l), R = M(r);
+    if(LM.size !== l.length || R.size !== r.length) return l;   // tekrarlı liste: karıştırma
+    const out = []; l.forEach(x => { const k = id(x); if(R.has(k)) out.push(s3(B.get(k), x, R.get(k))); else if(!B.has(k) || c(x) !== c(B.get(k))) out.push(x); });
+    r.forEach(x => { const k = id(x); if(!LM.has(k) && (!B.has(k) || c(x) !== c(B.get(k)))) out.push(x); }); return out; }
+  return l; }
 function sMerge(ch){ if(!ch.length) return false; const L = cDocs(db), next = { ...L }, B = SY.base.docs, keys = new Set();
   ch.forEach(([id, sha, nw]) => { const old = B[id] ? B[id].j : undefined, lj = L[id];
     if(lj === nw){ } else if(lj === old || SY.joining){ if(nw === undefined) delete next[id]; else next[id] = nw; }   // bu cihazda değişiklik yok: geleni al
-    /* bu cihazda gönderilmemiş değişiklik var: o kalır, birazdan gönderilir */
+    else if(nw !== undefined && lj !== undefined){ try { const a = JSON.parse(old || "{}"), b = JSON.parse(lj), c = JSON.parse(nw);   // iki tarafta da değişti: alan alan birleştir
+        if(b.k !== "chat" && b.k === c.k && b.r === c.r){ if(b.r === "_o") next[id] = cCanon({ ...b, ids:s3(a.ids || [], b.ids, c.ids) }); else if("v" in b && "v" in c) next[id] = cCanon({ ...b, v:s3(a.v, b.v, c.v) }); } } catch(e){ console.error(e); } }
+    /* silme ile düzenleme çakışırsa bu cihazdaki kalır, birazdan gönderilir */
     if(nw === undefined) delete B[id]; else B[id] = { sha, j:nw }; const k = JSON.parse(nw || old || "{}").k; if(k) keys.add(k); });
   if(SY.joining){ Object.keys(next).forEach(id => { if(!(id in B)) delete next[id]; }); Object.keys(db).forEach(k => keys.add(k)); }
   const nd = cBuild(next); let changed = false;
   keys.forEach(k => { const before = cCanon(db[k] ?? null); if(k in nd) db[k] = cInPlace(k, nd[k]); else if(Array.isArray(db[k])) db[k] = []; else if(SY.joining) delete db[k]; if(cCanon(db[k] ?? null) !== before) changed = true; });
   if(SY.joining) db = migrate(db);
+  if(typeof finDedupe === "function" && finDedupe()) changed = true;
   if(changed){ try { LS.setItem(KEY, JSON.stringify(db)); } catch(e){} const f = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName); if(f) SY.pendingRender = true; else cRenderSafe(); }
   return changed; }
 /* --- değişenleri gönder --- */
@@ -10612,6 +10661,88 @@ function ckAnswer(text){ const n = qF(text); if(!(/\bharcamasiz (?:ay|ocak)/.tes
 { const r0 = ruleReply; ruleReply = text => { const a = ckAnswer(text); return a ? { text:a } : r0(text); }; }
 { const g0 = aiRoute; aiRoute = text => ckAnswer(text) || ckParse(text) ? { local:ruleReply(text) } : g0(text); }   // bu liste cihazdan çıkmaz
 renderCrave();
+
+/* === TEMİZ BAŞLANGIÇ (bağımsız sürüm) ===
+   Yalnız kullanıcı pencereden onaylarsa çalışır; açılışta kendiliğinden hiçbir şey sıfırlamaz.
+   Sıra: eşitle → geri yüklenebilir yedek (bu cihaz + şifreli olarak özel depo + dosya) → seçilen bölümlerin 1 Ocak öncesi → eşitle.
+   db.reset { id, at, cut, k:{bölüm:1}, ids:[silinenler], sha, off } diğer cihaza da gider; orada gönderilmemiş eski kayıtlar bu işaretle ayıklanır. */
+const TZ_CUT = "2027-01-01", TZ_SEEN = "merkez-temiz-goruldu", tzKey = id => "merkez-temiz-" + id;
+const tzOn = () => db.reset && !db.reset.off ? db.reset : null;
+const tzStamp = x => { const m = String(x.id ?? "").match(/1[5-9]\d{11}/); return m ? +m[0] : +x.at || 0; };
+/* s:"s" sıfırlanır, "k" kalır; f:kullanıcı açıkça söyledi; d:kaydın günü (yoksa kaydın eklendiği an) */
+const TZ = [
+  { g:"Kalacak", k:"goals", t:"Hedefler", s:"k", f:1 }, { g:"Kalacak", k:"jobs", t:"Kariyer (işler ve gelir geçmişi)", s:"k", f:1 }, { g:"Kalacak", k:"days", t:"Önemli günler", s:"k", f:1 }, { g:"Kalacak", k:"models", t:"Rol modeller", s:"k", f:1 },
+  { g:"Kalacak", k:"habits", t:"Günlük tik maddeleri", s:"k", f:1 }, { g:"Kalacak", k:"crave", t:"Harcamasız Ocak listesi", s:"k", f:1 }, { g:"Kalacak", k:"cards", t:"Kartlar", s:"k", f:1 }, { g:"Kalacak", k:"debts", t:"Borçlar ve taksit planı", s:"k", f:1 },
+  { g:"Kalacak", k:"subs", t:"Abonelikler", s:"k", f:1 }, { g:"Kalacak", k:"invest", t:"Yatırımlar ve birikim", s:"k", f:1, n:() => (db.invest.hold || []).length }, { g:"Kalacak", k:"media", t:"Film ve diziler (neden görselleriyle)", s:"k", f:1 },
+  { g:"Sıfırlanacak", k:"expenses", t:"Giderler (ekstreden ve elle)", s:"s", f:1, d:x => x.date }, { g:"Sıfırlanacak", k:"hlog", t:"Geçmiş günlük tikler", s:"s", f:1, d:x => x.id },
+  { g:"Sıfırlanacak", k:"journal", t:"Ayrıntılı günlük kayıtları ve analizi", s:"s", f:1, d:x => x.date }, { g:"Sıfırlanacak", k:"weekly", t:"Haftalık kontroller ve analizi", s:"s", f:1 }, { g:"Sıfırlanacak", k:"books", t:"Kitaplar ve okuma hedefi", s:"s", f:1 },
+  { g:"Sana bağlı", k:"income", t:"Finans'taki gelirler", h:"Kariyer'deki gelir geçmişin yine kalır.", s:"s", n:() => tzInc(db.income).length }, { g:"Sana bağlı", k:"bizTx", t:"Yan iş gelir ve giderleri", h:"Bekleyen ödemeler ve işlerin kendisi kalır.", s:"s", d:x => x.date, keep:x => isPending(x) },
+  { g:"Sana bağlı", k:"tasks", t:"Yapılacaklar", s:"k" }, { g:"Sana bağlı", k:"decisions", t:"Kararlar", s:"k" }, { g:"Sana bağlı", k:"meetings", t:"Toplantılar", s:"k" }, { g:"Sana bağlı", k:"suggestions", t:"Gelişim önerileri", s:"k" },
+  { g:"Sana bağlı", k:"wish", t:"Alışveriş listesi", s:"k" }, { g:"Sana bağlı", k:"chatHist", t:"Geçmiş sohbetler", s:"k" } ];
+/* 1 Ocak'tan önce biten ya da ona denk gelen maaş dönemleri */
+const tzInc = (I, cut = TZ_CUT) => Object.keys(I || {}).filter(ym => perFirst(ym) < cut && incTotal(I[ym]) > 0);
+const tzMs = cut => new Date(cut + "T00:00:00").getTime();
+function tzOld(S, x, cut){ if(S.keep && S.keep(x)) return false; return S.d ? String(S.d(x) || "") < cut : tzStamp(x) < tzMs(cut); }
+const tzList = (S, cut = TZ_CUT) => Array.isArray(db[S.k]) ? db[S.k].filter(x => x && tzOld(S, x, cut)) : [];
+/* seçilen bölümleri ayıkla. R.ids varsa (diğer cihaz) yalnız sıfırlamadan önceki kayıtlar gider: sıfırlamadan sonra elle yazılan eski tarihli kayıt kalır */
+function tzStrip(R, ids){ const out = [], K = R.k, had = ids && new Set(ids);
+  const fixId = id => "sfix" + String(id).replace(/\D/g, "");
+  if(K.expenses) db.expenses.filter(e => e.fixed && !e.stopAfter && e.date < R.cut).forEach(e => { const id = fixId(e.id); if(ids || db.subs.some(s => s.id === id)) return;   // "her ay" gideri: kaydı gider, tekrarı abonelik olarak sürer
+    db.subs.push({ id, name:e.note || e.cat, amount:+e.amount, day:+e.date.slice(8), card:e.pay || "", cat:e.cat, active:true, since:ymOf(R.cut), fix:e.id }); });
+  if(K.expenses) db.expenses.forEach(e => { if(e.fixedOf && e.date >= R.cut && db.subs.some(s => s.id === fixId(e.fixedOf))){ e.subOf = fixId(e.fixedOf); delete e.fixedOf; } });   // bu ay önceden yazılmış tekrar ikinci kez yazılmasın
+  TZ.forEach(S => { if(!K[S.k] || S.k === "income" || !Array.isArray(db[S.k])) return;
+    const old = db[S.k].filter(x => { if(!x) return false; const id = S.k + ":" + (x.id ?? x.date); if(had) return had.has(id) || tzOld(S, x, R.cut) && (tzStamp(x) < R.at || x.subOf || x.debtOf || x.fixedOf); return tzOld(S, x, R.cut); });
+    if(!old.length) return; const D = new Set(old); old.forEach(x => out.push(S.k + ":" + (x.id ?? x.date))); db[S.k] = db[S.k].filter(x => !D.has(x)); });
+  if(K.books){ if(db.readingGoal && +db.readingGoal.year < +R.cut.slice(0, 4)) db.readingGoal = null; const live = new Set(db.books.map(b => String(b.id))), dead = o => o.k === "books" && !live.has(String(o.of ?? o.id)); db.why = (db.why || []).filter(w => !dead(w)); db.pics = (db.pics || []).filter(p => !dead(p)); }
+  if(typeof finDedupe === "function") finDedupe();
+  if(K.income){ const P = db.incPast = db.incPast || {}; Object.keys(db.income).filter(ym => perFirst(ym) < R.cut).forEach(ym => { const r = db.income[ym], fresh = (r.extras || []).filter(x => tzStamp(x) >= tzMs(R.cut) && (!had || tzStamp(x) >= R.at || !P[ym] || !(P[ym].extras || []).some(y => y.id === x.id)));
+      const o = JSON.parse(JSON.stringify(r)); if(fresh.length){ const F = new Set(fresh.map(x => x.id)); o.extras = o.extras.filter(x => !F.has(x.id)); o.extra = o.extras.reduce((t, x) => t + x.amount, 0) || null; }
+      if(incTotal(o) > 0 && !(had && P[ym])) P[ym] = o; if(fresh.length) db.income[ym] = { base:null, prim:null, note:"", extras:fresh, extra:fresh.reduce((t, x) => t + x.amount, 0) }; else delete db.income[ym]; }); }
+  if(K.expenses){ db.finance.debtSince = R.cut; const m = ymOf(R.cut); db.subs.forEach(s => { if(!s.since || s.since < m) s.since = m; }); }
+  return out; }
+/* işaret bu cihaza ilk kez geldi: gönderilmemiş eski kayıtlar yedeğe alınıp ayıklanır */
+function tzArrive(){ const R = tzOn(); if(!R || LS.getItem(TZ_SEEN) === R.id) return false; const snap = JSON.stringify(db), n = tzStrip(R, R.ids || []); LS.setItem(TZ_SEEN, R.id); if(!n.length) return false;
+  idbPut(tzKey(R.id) + "-gelen", { at:Date.now(), json:snap }).catch(() => {}); return true; }
+/* Kariyer: Finans'tan kaldırılan gelir geçmişi burada görünmeye devam eder */
+function incAll(){ const P = db.incPast; if(!P || !Object.keys(P).length) return db.income; const o = { ...P }; Object.entries(db.income).forEach(([ym, r]) => { const p = P[ym]; o[ym] = p ? { base:(r.base || 0) || p.base, prim:(r.prim || 0) || p.prim, extra:(p.extra || 0) + (r.extra || 0) } : r; }); return o; }
+
+async function tzRun(k, step){ const R = { id:"t" + Date.now().toString(36), at:Date.now(), cut:TZ_CUT, k, ids:[] };
+  if(SY.cfg){ step("Önce iki cihaz eşitleniyor…"); SY.ok = false; for(let i = 0; i < 100 && SY.busy; i++) await new Promise(r => setTimeout(r, 200)); await sSync(); for(let i = 0; i < 100 && SY.busy; i++) await new Promise(r => setTimeout(r, 200)); if(!SY.ok) throw new Error("eşitleme olmadı: " + SY.msg); }
+  step("Yedek alınıyor…"); chatArchive(); const json = JSON.stringify(db); await idbPut(tzKey(R.id), { at:R.at, json }); const b = await idbGet(tzKey(R.id)); if(!b || b.json !== json) throw new Error("yedek bu cihaza yazılamadı");
+  if(SY.cfg){ const enc = await sEnc(json), r = await gh("/git/blobs", { method:"POST", body:{ content:enc, encoding:"base64" } }); R.sha = r.sha; const c = await gh("/git/blobs/" + r.sha); if(await sDec(c.content) !== json) throw new Error("depodaki yedek doğrulanamadı");
+    await gh("/contents/y/" + R.id + ".m", { method:"PUT", body:{ message:"merkez yedek", content:enc } }); SY.etag = ""; }
+  try { await whyBackup(); } catch(e){ console.warn("yedek dosyası indirilemedi", e); }
+  if(JSON.stringify(db) !== json) throw new Error("bu sırada kayıt değişti, bir daha dene");
+  step("Seçtiklerin sıfırlanıyor…"); R.ids = tzStrip(R); db.reset = R; LS.setItem(TZ_SEEN, R.id); applyFixed(); save(); LS.flushNow(); finMonth = finNow(); if(typeof L === "object") L.pendingRebuild = true; renderAll(); loadJournalForm();
+  if(SY.cfg){ step("Diğer cihazına gönderiliyor…"); await sSync(); } return R; }
+async function tzUndo(){ const R = tzOn(); if(!R) throw new Error("geri alınacak temiz başlangıç yok"); let json = ((await idbGet(tzKey(R.id)).catch(() => null)) || {}).json;
+  if(!json && R.sha && SY.cfg) json = await sDec((await gh("/git/blobs/" + R.sha)).content); if(!json) throw new Error("yedek bu cihazda yok; sıfırlamayı yaptığın cihazda dene ya da indirdiğin yedek dosyasını yükle");
+  const old = migrate(JSON.parse(json)), cur = db, fix = new Set(cur.subs.filter(s => s.fix != null).map(s => s.id)); cur.subs = cur.subs.filter(s => !fix.has(s.id)); cur.expenses = cur.expenses.filter(e => !fix.has(e.subOf));
+  const inc = old.income; Object.entries(cur.income).forEach(([ym, r]) => { const o = inc[ym]; if(!o){ inc[ym] = r; return; } if(!R.k.income){ inc[ym] = r; return; } if(r.base) o.base = r.base; if(r.prim) o.prim = r.prim; const have = new Set((o.extras || []).map(x => String(x.id))); (o.extras = o.extras || []).push(...(r.extras || []).filter(x => !have.has(String(x.id)))); o.extra = o.extras.reduce((t, x) => t + x.amount, 0) || null; });
+  /* sıfırlanan bölümler: yedek + sonradan eklenenler. Diğer bölümler: şimdiki hâli (sonradan değişenler korunur) */
+  const nx = { ...cur, income:R.k.income ? inc : cur.income, incPast:{} }; TZ.forEach(S => { if(!R.k[S.k] || S.k === "income") return; const id = x => String(x.id ?? x.date), have = new Set((cur[S.k] || []).map(id)); nx[S.k] = (old[S.k] || []).filter(x => !have.has(id(x))).concat(cur[S.k] || []); });
+  if(R.k.books){ nx.readingGoal = cur.readingGoal || old.readingGoal; ["why","pics"].forEach(q => { const have = new Set((cur[q] || []).map(x => x.id)); nx[q] = (cur[q] || []).concat((old[q] || []).filter(x => !have.has(x.id))); }); }
+  if(R.k.expenses){ if(old.finance.debtSince) nx.finance.debtSince = old.finance.debtSince; else delete nx.finance.debtSince; nx.subs.forEach(s => { const o = old.subs.find(y => y.id === s.id); if(o) s.since = o.since; }); }
+  ["journal","hlog"].forEach(q => (nx[q] || []).sort((a, b) => String(a.date || a.id).localeCompare(String(b.date || b.id)))); nx.reset = { id:R.id, at:R.at, off:true }; db = nx; applyFixed(); save(); LS.flushNow(); finMonth = finNow(); if(typeof L === "object") L.pendingRebuild = true; renderAll(); loadJournalForm(); if(SY.cfg) sSync(); }
+
+let tzPick = null;
+function tzOpen(){ const R = tzOn(), early = today() < TZ_CUT; tzPick = tzPick || Object.fromEntries(TZ.map(S => [S.k, S.s]));
+  const cnt = S => S.n ? S.n() : tzPick[S.k] === "s" || S.s === "s" ? tzList(S).length : (db[S.k] || []).length;
+  const row = S => `<div class="tzr"><span>${esc(S.t)} <em>${cnt(S)}</em>${S.h ? `<small>${esc(S.h)}</small>` : ""}</span>${S.f ? `<b class="${S.s}">${S.s === "k" ? "Kalır" : "Sıfırlanır"}</b>` : `<div class="seg"><button type="button" data-tz="${S.k}:k" class="${tzPick[S.k] === "k" ? "on" : ""}">Kalsın</button><button type="button" data-tz="${S.k}:s" class="${tzPick[S.k] === "s" ? "on" : ""}">Sıfırla</button></div>`}</div>`;
+  popOpen(R ? `<div class="tz"><h3>Temiz başlangıç yapıldı</h3><p>${new Date(R.at).toLocaleDateString("tr-TR", { day:"numeric", month:"long", year:"numeric" })} günü ${(R.ids || []).length} eski kayıt kaldırıldı. Analizler ${fmtDate(R.cut)} gününden başlıyor. Yedek duruyor; geri alırsan o günden sonra eklediklerin de kalır.</p><p id="tzM" role="status"></p><div class="row" style="justify-content:flex-end"><button type="button" id="tzU">Eski kayıtları geri getir</button><button type="button" class="primary" id="tzX">Kapat</button></div></div>`
+    : `<div class="tz"><h3>1 Ocak 2027'den temiz başlangıç</h3><p class="muted">1 Ocak'tan önceki kayıtlar sıfırlanır, 1 Ocak ve sonrası kalır. Önce yedek alınır, istersen hepsini geri getirebilirsin.</p>${["Kalacak","Sıfırlanacak","Sana bağlı"].map(g => `<div class="tzg">${g}</div>${TZ.filter(S => S.g === g).map(row).join("")}`).join("")}
+      <p id="tzM" role="status">${early ? "Bu düğme 1 Ocak'ta açılır. Şimdi yalnız listeye bakabilirsin." : ""}</p><div class="row" style="justify-content:flex-end"><button type="button" id="tzX">Vazgeç</button><button type="button" class="primary" id="tzGo"${early ? " disabled" : ""}>Yedekle ve sıfırla</button></div></div>`);
+  const B = $("#impBox"), M = t => { const m = B.querySelector("#tzM"); if(m) m.textContent = t; }; $("#tzX").onclick = popClose;
+  B.querySelectorAll("[data-tz]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.tz.split(":"); tzPick[k] = v; const y = B.scrollTop; tzOpen(); B.scrollTop = y; });
+  const busy2 = on => B.querySelectorAll("button").forEach(b => b.disabled = on);
+  if($("#tzGo")) $("#tzGo").onclick = async () => { const k = Object.fromEntries(TZ.filter(S => (S.f ? S.s : tzPick[S.k]) === "s").map(S => [S.k, 1])); if(!confirm("Sıfırlanacaklar: " + TZ.filter(S => k[S.k]).map(S => S.t).join(", ") + ".\n\nÖnce yedek alınacak. Başlayayım mı?")) return;
+    busy2(true); try { await tzRun(k, M); tzPick = null; tzOpen(); } catch(e){ console.warn(e); busy2(false); M("Yapılmadı, hiçbir kaydın silinmedi: " + (e.message || e)); } };
+  if($("#tzU")) $("#tzU").onclick = async () => { if(!confirm("Kaldırılan eski kayıtlar geri gelsin mi?")) return; busy2(true); try { await tzUndo(); popClose(); toast && toast("Eski kayıtların geri geldi"); } catch(e){ busy2(false); M("Geri getirilemedi: " + (e.message || e)); } }; }
+{ const w = $("#wipeBtn"); if(w){ const b = document.createElement("button"); b.type = "button"; b.id = "tzBtn"; b.textContent = "Temiz başlangıç (1 Ocak 2027)"; b.onclick = tzOpen; w.before(b); } }
+/* sohbetten: yalnız pencereyi açar, kendisi hiçbir şey silmez */
+const tzAsk = t => { const n = qF(t); return n.split(" ").length <= 9 && /\btemiz baslangic|\b(sistemi|merkezi|merkez|her ?seyi)\b.*\bsifirla/.test(n); };
+{ const r0 = ruleReply; ruleReply = t => { if(!tzAsk(t)) return r0(t); setTimeout(tzOpen, 300); return { text:"Temiz başlangıç listesini açtım. Sen onaylamadan hiçbir kayıt silinmez." }; }; const g0 = aiRoute; aiRoute = t => tzAsk(t) ? { local:ruleReply(t) } : g0(t); }
+if(tzArrive()) { save(); renderAll(); }
 
 </script>
 <script>
