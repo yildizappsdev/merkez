@@ -801,6 +801,27 @@ html.deskapp header button,html.deskapp header input,html.deskapp header select,
 #sPanel .spclose{position:absolute;top:10px;right:10px;background:none;border:0;color:inherit;font-size:16px;opacity:.6;cursor:pointer}
 #sPanel #spM{min-height:18px;font-size:13px}.cloudst{cursor:pointer}
 
+/* Harcamasız ay: kapalıyken küçük kutucuk, basınca açılır. Ana temanın kırmızısı. */
+.ckp{max-width:820px;margin:0 auto 12px;box-sizing:border-box}
+.ckp[hidden],.ckp [hidden]{display:none !important}
+.ckp.on{padding:4px 16px 14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px rgba(179,57,47,.55)}
+.ckp #ckTile{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;background:rgba(179,57,47,.16);box-shadow:inset 0 0 0 1px rgba(179,57,47,.55);color:var(--text);font-size:15px}
+.ckp #ckTile:hover{background:rgba(179,57,47,.28)}#ckTile b{font-weight:600}#ckMini{color:var(--dim);font-variant-numeric:tabular-nums}
+#ckTile i{font-style:normal;font-size:18px;line-height:1;transition:transform .15s}.ckp.on #ckTile i{transform:rotate(90deg);margin-left:auto}
+.ckp.on #ckTile{display:flex;width:100%;padding:0;background:none;box-shadow:none;font-size:16px}.ckp.on #ckMini{display:none}
+.cks{margin:0 0 6px;font-size:13px;color:var(--dim)}
+.ckp .ckr{display:flex;align-items:center;gap:8px;min-height:36px;margin:0;font-size:15px}
+.ckn{overflow-wrap:anywhere}.ckr>i{flex:1;min-width:12px;border-bottom:2px dotted rgba(255,255,255,.18);transform:translateY(5px)}
+.ckv{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.ckv.no{font-weight:400;color:var(--dim)}
+.ckp button{background:none;border:0;box-shadow:none;color:var(--dim);padding:0;min-width:32px;height:34px;font-size:15px;border-radius:8px;flex:none;cursor:pointer}
+.ckp button:hover{background:rgba(255,255,255,.07);filter:none}.ckp :focus-visible{outline:2px solid var(--text);outline-offset:1px}
+.ckp input{flex:1;min-width:0;width:auto;margin:0;padding:7px 10px;border-radius:8px;font-size:15px}.ckp input.ckpi{flex:0 0 104px;text-align:right}
+.ckp form button{background:#b3392f;color:#fff;min-width:40px;height:38px}.ckp form button:hover{background:#c4493d}
+.ckp #ckForm{margin-top:4px}.ckp .cklink{height:28px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#ckMsg{font-size:13px;color:#f0a093}#ckMsg:not(:empty){margin-top:6px}
+.ckt{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(179,57,47,.55);font-size:14px}.ckt span{color:var(--dim)}.ckt b{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#ckTile i{transition:none}}
+
 </style>
 </head>
 <body>
@@ -10522,6 +10543,75 @@ const qSorry = adv => ({ ask:1, text:(adv ? "Bu, kayıtlara bakarak cevaplanacak
     if(!q && !(qLong(n) && (Q_ADV.test(n) || Q_HOW2.test(n)))){ const R = ruleParse(text); if(R && (R.undo || R.acts && R.acts.length)) return r0(text); }
     let A = null; if(q || !/\w(yor|yorum|yoruz|acagim|ecegim|mek|mak)\b/.test(n) && !qUnk(n).length) try { A = qAnswer(q ? text : text + "?"); } catch(e){ console.error(e); }
     return A ? { text:A } : qSorry(adv); }; }
+
+/* === HARCAMASIZ AY: "canım çekti" listesi (bağımsız sürüm) ===
+   Günlük'te küçük kutucuk, basınca açılır: canının çektiği ama ALINMAYAN şeyler, karşısında fiyatı, altta toplamı.
+   Kayıt: db.crave [{ id, date, name, price|null }]. Finans'a ve istek listesine karışmaz, yapay zekâya gönderilmez.
+   db.crave ilk eklemede oluşur; başka hiçbir kayda dokunmaz. */
+const CK = { from:"2027-01-01", to:"2027-01-31", ay:"Ocak" };
+let ckOpen = false, ckAll = false, ckEd = null;
+const ckList = () => Array.isArray(db.crave) ? db.crave : [];
+const ckOver = () => today() > CK.to;
+const ckTl = v => new Intl.NumberFormat("tr-TR", { maximumFractionDigits:2 }).format(v) + " ₺";
+const ckSum = () => Math.round(ckList().reduce((s, x) => s + (+x.price || 0), 0) * 100) / 100;
+function ckPrice(s){ s = String(s || "").replace(/₺|tl|lira/gi, "").trim(); if(!s) return { v:null }; const v = num(s); return v && isFinite(v) ? { v:Math.round(v * 100) / 100 } : { bad:true }; }
+function ckAdd(name, price, date){ if(!Array.isArray(db.crave)) db.crave = []; let id = String(uid()); while(db.crave.some(x => x.id === id)) id += "1";
+  const x = { id, date:date || today(), name:clip(name, 60), price:price ?? null }; db.crave.push(x); return x; }
+
+function ckPanel(){ let P = document.getElementById("ckPanel"); if(P) return P; const hb = document.getElementById("hbPanel"); if(!hb) return null;
+  P = document.createElement("div"); P.id = "ckPanel"; P.className = "ckp";
+  P.innerHTML = `<button type="button" id="ckTile" aria-controls="ckBody"><b>Harcamasız ${CK.ay}</b><span id="ckMini"></span><i aria-hidden="true">›</i></button>
+    <div id="ckBody"><div class="cks"><span id="ckDay"></span>Sadece market, fatura ve ulaşım. Gerisini buraya yaz.</div>
+    <button type="button" id="ckMore" class="cklink"></button><div id="ckRows"></div>
+    <form id="ckForm" class="ckr" autocomplete="off"><input id="ckN" maxlength="60" placeholder="Canım bunu çekti" aria-label="Canım ne çekti"><input id="ckP" class="ckpi" inputmode="decimal" maxlength="14" placeholder="Fiyatı ₺" aria-label="Fiyatı"><button aria-label="Ekle" title="Ekle">＋</button></form>
+    <div id="ckMsg" role="status"></div><div class="ckt"><span id="ckTl"></span><b id="ckT"></b></div></div>`;
+  hb.before(P);
+  P.querySelector("#ckTile").onclick = () => { ckOpen = !ckOpen; if(!ckOpen) ckEd = null; renderCrave(); };
+  P.querySelector("#ckMore").onclick = () => { ckAll = !ckAll; renderCrave(); };
+  P.querySelector("#ckForm").onsubmit = e => { e.preventDefault(); const N = P.querySelector("#ckN"), F = P.querySelector("#ckP"), M = P.querySelector("#ckMsg"), p = ckPrice(F.value);
+    if(!N.value.trim()){ M.textContent = "Canının ne çektiğini yaz."; N.focus(); return; } if(p.bad){ M.textContent = "Fiyatı sayı olarak yaz, örneğin 1.250."; F.focus(); return; }
+    ckAdd(N.value, p.v); M.textContent = ""; N.value = F.value = ""; save(); renderCrave(); N.focus(); };
+  return P; }
+function renderCrave(){ const P = ckPanel(); if(!P) return; const $c = s => P.querySelector(s), L = ckList(), over = ckOver(), t = today(), MAX = over ? 0 : 3;
+  if(over && !L.length){ P.hidden = true; return; } P.hidden = false;
+  { const hb = document.getElementById("hbPanel"); if(over ? P.previousElementSibling !== hb : P.nextElementSibling !== hb) hb[over ? "after" : "before"](P); }   // ay boyunca en üstte, bitince tiklerin altında
+  P.classList.toggle("on", ckOpen); $c("#ckBody").hidden = !ckOpen; $c("#ckTile").setAttribute("aria-expanded", ckOpen); $c("#ckMini").textContent = ckTl(ckSum());
+  $c("#ckDay").textContent = t < CK.from ? `1 ${CK.ay}'ta başlıyor. ` : `${+t.slice(8)}. gün. `; $c("#ckForm").hidden = over; $c(".cks").hidden = over;
+  const extra = L.length - MAX, show = ckAll || extra <= 0 ? L : MAX ? L.slice(-MAX) : [], more = $c("#ckMore"); more.hidden = extra <= 0; more.textContent = ckAll ? "Daha az göster" : over ? `Listeyi göster (${L.length})` : `Önceki ${extra} kaydı göster`;
+  if(ckEd && !L.some(x => String(x.id) === ckEd)) ckEd = null;
+  $c("#ckRows").innerHTML = show.map(x => { const id = esc(String(x.id)); return String(x.id) === ckEd
+    ? `<form class="ckr cked" data-id="${id}" autocomplete="off"><input name="n" maxlength="60" value="${esc(x.name)}" aria-label="Canım ne çekti"><input name="p" class="ckpi" inputmode="decimal" maxlength="14" value="${x.price == null ? "" : esc(String(x.price).replace(".", ","))}" placeholder="Fiyatı ₺" aria-label="Fiyatı"><button aria-label="Kaydet" title="Kaydet">✓</button></form>`
+    : `<div class="ckr" data-id="${id}"><span class="ckn">${esc(x.name)}</span><i></i><span class="ckv${x.price == null ? " no" : ""}">${x.price == null ? "fiyat yok" : ckTl(x.price)}</span><button type="button" data-e title="Düzenle" aria-label="${esc(x.name)} kaydını düzenle">✎</button><button type="button" data-d title="Sil" aria-label="${esc(x.name)} kaydını sil">✕</button></div>`; }).join("");
+  const no = L.filter(x => x.price == null).length;
+  $c("#ckTl").textContent = L.length ? `Cebinde kalan · ${L.length} şey${no ? `, ${no} tanesinin fiyatı yok` : ""}` : "Toplam"; $c("#ckT").textContent = ckTl(ckSum());
+  P.querySelectorAll("#ckRows [data-e]").forEach(b => b.onclick = () => { ckEd = b.parentNode.dataset.id; renderCrave(); const i = P.querySelector(".cked [name=n]"); if(i) i.focus(); });
+  P.querySelectorAll("#ckRows [data-d]").forEach(b => b.onclick = () => { const x = ckList().find(y => String(y.id) === b.parentNode.dataset.id); if(!x || !confirm(`"${x.name}" silinsin mi?`)) return; db.crave = ckList().filter(y => y !== x); save(); renderCrave(); });
+  const E = P.querySelector(".cked"); if(E) E.onsubmit = e => { e.preventDefault(); const x = ckList().find(y => String(y.id) === E.dataset.id), n = E.querySelector("[name=n]").value.trim(), p = ckPrice(E.querySelector("[name=p]").value), M = $c("#ckMsg");
+    if(!n){ M.textContent = "Ad boş olamaz."; return; } if(p.bad){ M.textContent = "Fiyatı sayı olarak yaz, örneğin 1.250."; return; }
+    if(x){ x.name = clip(n, 60); x.price = p.v; } M.textContent = ""; ckEd = null; save(); renderCrave(); }; }
+{ const r0 = renderHabits; renderHabits = () => { r0(); renderCrave(); }; }
+
+/* --- sohbetten: "canım kahve çekti 150 lira" gider DEĞİL, listeye yazılır --- */
+const CK_HIT = /\bcanim(?:in)?\b.*\bcek(?:ti|iyor|mis|tigi|tikleri)\w*/, CK_NOT = /\bcekm(?:edi|iyor|emis)|\b(?:aldim|aldik|yedim|ictim|odedim|harcadim|verdim|foto\w*|resim\w*|video\w*|halay|kredi)\b/;
+const CK_STOP = /^(canim|canimin|cek(ti|iyor|mis|tigi|tikleri)\w*|bugun|dun|simdi|yine|gene|cok|birden|baya|bayagi|su|bir|fiyati|fiyat|tutari|yaklasik|tane|tl|lira|liraya|liralik|try|almadim|almayacagim)$/, CK_EDGE = /^(ama|ve|de|da|sey|seyi|seyler|bu|o)$/;
+const ckQ = (text, n) => qIsQ(text, n) || /\bne(?:ler)? cek/.test(n);
+function ckParse(text){ const n = qF(text); if(ckOver() || /https?:\/\//.test(text) || !CK_HIT.test(n) || CK_NOT.test(n) || ckQ(text, n)) return null;
+  let C = String(text).split(/[;\n:]+|,(?!\d)/); C = C.flatMap(c => { const w = c.split(/\s+ve\s+/i); return w.length > 1 && w.every(z => kAmounts(z).length) ? w : [c]; });
+  const day = /\bdun\b/.test(n) ? hbAddDays(today(), -1) : null, out = [];
+  C.forEach(c => { const A = kAmounts(c), w = c.trim().split(/\s+/).filter(z => { const q = qF(z); return q && !/^[\d.,]+\s*(₺|tl|lira\w*|bin\w*)?$/i.test(z) && !/^₺/.test(z) && !(A.length && /^(bin|yuz|bucuk)$/.test(q)) && !q.split(" ").every(y => CK_STOP.test(y)); });
+    while(w.length && CK_EDGE.test(qF(w[0]))) w.shift(); while(w.length && CK_EDGE.test(qF(w.at(-1)))) w.pop();
+    const ad = w.join(" ").replace(/^[\s"'.!-]+|[\s"'.!-]+$/g, ""); if(!ad || w.length > 7) return; out.push({ t:"cekti", ad:ad.charAt(0).toLocaleUpperCase("tr-TR") + ad.slice(1), fiyat:A[0] ? A[0].v : null, ...(day ? { tarih:day } : {}) }); });
+  return out.length ? { acts:out } : null; }
+{ const p0 = ruleParse; ruleParse = text => ckParse(text) || p0(text); }
+{ const a0 = applyActs; applyActs = acts => { const A = Array.isArray(acts) ? acts : [acts], mine = A.filter(a => a && a.t === "cekti" && a.ad); if(!mine.length) return a0(acts);
+    const rest = A.filter(a => !mine.includes(a)), R = rest.length ? a0(rest) : { lines:[], undo:[], skip:[] };
+    mine.forEach(a => { const x = ckAdd(a.ad, num(a.fiyat), isD(a.tarih) ? a.tarih : null); R.undo.push({ k:"del", c:"crave", id:x.id }); R.lines.push(`Canım çekti · ${x.name}${x.price == null ? " (fiyat yok)" : " · " + ckTl(x.price)} · toplam ${ckTl(ckSum())}`); }); return R; }; }
+function ckAnswer(text){ const n = qF(text); if(!(/\bharcamasiz (?:ay|ocak)/.test(n) && (ckQ(text, n) || n.split(" ").length <= 4) || /\bcanim(?:in)?\b.*\bcek/.test(n) && (ckQ(text, n) || /\btoplam/.test(n)) && !kAmounts(text).length)) return null;
+  const L = ckList(); if(!L.length) return "Harcamasız ay listen boş. \"Canım kahve çekti 150 lira\" yazman yeter.";
+  return `Canının çekip almadığın ${L.length} şeyin toplamı ${ckTl(ckSum())}.\n${L.slice(-10).map(x => `• ${dShort(x.date)} · ${x.name}${x.price == null ? "" : " · " + ckTl(x.price)}`).join("\n")}${L.length > 10 ? `\nÖnceki ${L.length - 10} kayıt Günlük sayfasında.` : ""}`; }
+{ const r0 = ruleReply; ruleReply = text => { const a = ckAnswer(text); return a ? { text:a } : r0(text); }; }
+{ const g0 = aiRoute; aiRoute = text => ckAnswer(text) || ckParse(text) ? { local:ruleReply(text) } : g0(text); }   // bu liste cihazdan çıkmaz
+renderCrave();
 
 </script>
 <script>
