@@ -8250,7 +8250,7 @@ function renderDue(){ const el = $("#finDue"); if(!el) return; const u = upcomin
    Tarih değişirse anahtar+tarih farklı UID alır (iPhone aynı UID'nin yeni halini yok sayabiliyor); eskisi "elle sil" listesine düşer. */
 const PC_G = { debt:["🏦 Taksitler", true], card:["💳 Kart son ödeme günleri", true], stmt:["📥 Ekstre günü", true], subs:["🔁 Abonelikler", false] };
 const pcOn = g => { const o = (db.payCal || {}).on || {}; return o[g] == null ? PC_G[g][1] : !!o[g]; };
-const pcEv = () => (db.payCal || {}).ev || {};
+const pcEv = () => Object.fromEntries(Object.entries((db.payCal || {}).ev || {}).filter(([, e]) => e && e.ok));   // ok: takvime girdiği kesin
 function pcAll(){ const L = [], mon = (g, k, n, day, amt, skip) => L.push({ g, k, n, amt, d:"M" + day, day, at:nextDate(day), skip:skip || [] });
   db.debts.forEach(dd => (dd.items || []).forEach((it, i) => { if(it.skip || itemPaid(it) || !/^\d{4}-\d{2}-\d{2}$/.test(it.date || "")) return;
     L.push({ g:"debt", k:`t-${dd.id}-${it.id ?? i}`, n:`🏦 ${dd.name}${it.label ? " · " + it.label : ""}`, amt:+it.amount || 0, d:it.date, at:it.date }); }));
@@ -8272,7 +8272,10 @@ function pcIcs(L, amt){ const st = new Date().toISOString().replace(/[-:]/g, "")
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Yarın: " + t)}`,"TRIGGER:-PT15H","END:VALARM",
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Bugün: " + t)}`,"TRIGGER:PT9H","END:VALARM","END:VEVENT"); });
   O.push("END:VCALENDAR"); return O.map(icsFold).join("\r\n") + "\r\n"; }
-function openPayCal(){ renderPayCal(); $("#imp").classList.add("on"); $("#imp").dataset.win = "fin"; }
+/* iPhone, uygulamadan verilen dosyayı Takvim'e doğrudan ekletmiyor (paylaşım menüsünde Takvim yok, Dosyalar yalnız gösteriyor); Posta eki ve Mac ekletiyor. */
+const CAL_IOS = `iPhone bu dosyayı doğrudan Takvim'e ekletmiyor. İki yol var:<br><b>Mac'te:</b> MERKEZ'de aynı düğmeye bas, inen dosyayı aç, iCloud takvimini seç. iPhone'una da geçer.<br><b>iPhone'da:</b> Aşağıdaki düğmeye bas, Mail'i seç, kendine gönder. Gelen postada eke dokun, Tümünü Ekle de.`;
+let pcSent = null;   // iPhone'da gönderildi, eklendiği henüz onaylanmadı
+function openPayCal(){ pcSent = null; renderPayCal(); $("#imp").classList.add("on"); $("#imp").dataset.win = "fin"; }
 function renderPayCal(msg){ const B = $("#impBox"), L = pcAll(), N = pcNew(L), S = pcStale(L), amt = !!(db.payCal || {}).amt, sel = L.filter(x => pcOn(x.g)), ios = calIos();
   const sub = g => { const G = L.filter(x => x.g === g); if(!G.length) return "kayıt yok"; if(g === "debt") return `${G.length} taksit, sonuncusu ${pcWhen(G[G.length - 1].d)}`; if(g === "stmt") return pcWhen(G[0].d); return `${G.length} ${g === "card" ? "kart" : "abonelik"}, her ay`; };
   const opt = (k, t, h, on) => `<label class="fwo"><input type="checkbox" data-pc="${k}"${on ? " checked" : ""}> <span><b>${t}</b><br><span class="muted">${h}</span></span></label>`;
@@ -8281,16 +8284,19 @@ function renderPayCal(msg){ const B = $("#impBox"), L = pcAll(), N = pcNew(L), S
     ${Object.keys(PC_G).map(g => opt(g, PC_G[g][0], sub(g), pcOn(g))).join("")}
     ${opt("amt", "Tutarları da yaz", "Bildirimde, kilit ekranında da görünür. Yalnız yeni eklenenlere yazılır.", amt)}
     ${S.length ? `<div class="fwf"><b>Takvimden elle silmen gerekenler</b><div class="muted">Bunların tarihi değişti ya da MERKEZ'de artık yok. Takvimde eski halleri duruyor.</div>${S.map(([, e]) => `<div>${esc(e.n)} <span class="muted">${pcWhen(e.d)}</span></div>`).join("")}<button type="button" id="pcDel">Sildim</button></div>` : ""}
-    <p id="pcMsg" role="status" style="margin:12px 0 0">${msg ? esc(msg) : N.length && ios ? "Açılan menüden Takvim'i, sonra Tümünü Ekle'yi seç." : ""}</p>
-    <div class="row" style="justify-content:flex-end;margin-top:12px">${sel.length > N.length ? `<button type="button" id="pcRe">Hepsini yeniden ekle</button>` : ""}<button type="button" class="primary" id="pcGo"${N.length ? "" : " disabled"}>${N.length ? `Takvime ekle (${N.length})` : sel.length ? "Hepsi takvimde ✓" : "Eklenecek kayıt yok"}</button></div>`;
+    ${ios && N.length && !pcSent ? `<p class="muted" id="pcIos" style="margin:12px 0 0">${CAL_IOS}</p>` : ""}<p id="pcMsg" role="status" style="margin:12px 0 0">${msg ? esc(msg) : ""}</p>${pcSent ? `<div class="row" style="justify-content:flex-end;margin-top:8px"><button type="button" id="pcNo">Olmadı</button><button type="button" class="primary" id="pcOk">Takvime ekledim</button></div>` : ""}
+    <div class="row" style="justify-content:flex-end;margin-top:12px">${sel.length > N.length ? `<button type="button" id="pcRe">Hepsini yeniden ekle</button>` : ""}<button type="button" class="primary" id="pcGo"${N.length ? "" : " disabled"}>${N.length ? `${ios ? "Dosyayı gönder" : "Takvime ekle"} (${N.length})` : sel.length ? "Hepsi takvimde ✓" : "Eklenecek kayıt yok"}</button></div>`;
   const P = () => db.payCal = db.payCal || {};
   $("#pcX").onclick = closeFinWin;
   B.querySelectorAll("[data-pc]").forEach(c => c.onchange = () => { const k = c.dataset.pc, p = P(); if(k === "amt") p.amt = c.checked; else (p.on = p.on || {})[k] = c.checked; save(); renderPayCal(); const f = B.querySelector(`[data-pc="${k}"]`); if(f) f.focus(); });
   const go = async list => { let how; try { how = await calSend(pcIcs(list, amt), "merkez-odeme-gunleri.ics"); } catch(e){ console.warn(e); return renderPayCal("Takvim dosyası açılamadı. Yeniden dene."); }
     if(!how) return renderPayCal("Vazgeçtin, takvime bir şey eklenmedi.");
-    const ev = P().ev = P().ev || {}; Object.keys(ev).forEach(k => { if(ev[k].d[0] !== "M" && ev[k].d < today()) delete ev[k]; });
-    list.forEach(x => { const o = ev[x.k]; if(o && !o.x && o.d !== x.d) ev[`${x.k}@${o.d}`] = { ...o, x:1 }; ev[x.k] = { d:x.d, n:x.n }; });
-    save(); renderPayCal(how === "share" ? "Tamam. Takvimde görünmüyorsa “Hepsini yeniden ekle”ye bas." : "Takvim dosyası indi. Açıp eklemeyi onayla, iCloud takvimine eklersen iPhone'una da geçer."); };
+    if(how === "share" || ios){ pcSent = list; return renderPayCal("Postadaki eki açıp Tümünü Ekle dedikten sonra buradan onayla. Onaylamazsan eklenmemiş sayarım."); }
+    mark(list); renderPayCal("Takvim dosyası indi. Açıp eklemeyi onayla. iCloud takvimini seçersen iPhone'una da geçer."); };
+  const mark = list => { const ev = P().ev = pcEv(); Object.keys(ev).forEach(k => { if(ev[k].d[0] !== "M" && ev[k].d < today()) delete ev[k]; });
+    list.forEach(x => { const o = ev[x.k]; if(o && !o.x && o.d !== x.d) ev[`${x.k}@${o.d}`] = { ...o, x:1 }; ev[x.k] = { d:x.d, n:x.n, ok:1 }; }); pcSent = null; save(); };
+  if($("#pcOk")) $("#pcOk").onclick = () => { mark(pcSent); renderPayCal("Tamam, takvimde olarak işaretledim."); };
+  if($("#pcNo")) $("#pcNo").onclick = () => { pcSent = null; renderPayCal("Eklenmemiş olarak bıraktım. En kolayı Mac'teki MERKEZ'den eklemek."); };
   $("#pcGo").onclick = () => N.length && go(N);
   if($("#pcRe")) $("#pcRe").onclick = () => { if(confirm("Seçili kayıtların hepsi yeniden eklensin mi? Takvimde duranlar iki kez görünebilir.")) go(sel); };
   if($("#pcDel")) $("#pcDel").onclick = () => { S.forEach(([k]) => delete P().ev[k]); save(); renderPayCal(); }; }
@@ -8480,7 +8486,9 @@ async function calSend(ics, name){
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return "file"; }
 async function dyDownload(list, name, ok){ let how; try { how = await calSend(dyIcs(list), name); } catch(e){ console.warn(e); dyMsg("Takvim dosyası açılamadı. Yeniden dene."); return; }
   if(!how){ dyMsg("Vazgeçtin, takvime bir şey eklenmedi."); return; }
-  list.forEach(x => { x.cal = today(); x.calSig = dySig(x); }); save(); renderDays(); dyMsg(ok); }
+  const mark = () => { list.forEach(x => { x.cal = today(); x.calSig = dySig(x); }); save(); renderDays(); };
+  if(calIos()){ dyMsg(""); const el = $("#dyNote"); if(!el) return; el.innerHTML = CAL_IOS.replace("Aşağıdaki düğmeye bas, Mail'i seç", "Takvime ekle'ye bas, Mail'i seç") + `<br><button type="button" class="small" id="dyOk" style="margin-top:8px">Takvime ekledim</button>`; $("#dyOk").onclick = () => { mark(); dyMsg("Tamam, takvimde olarak işaretledim."); }; return; }
+  mark(); dyMsg(ok); }
 function dyCalAll(){ const all = db.days || []; if(!all.length){ dyMsg("Önce bir tarih ekle."); return; }
   const fresh = all.filter(x => x.calSig !== dySig(x));
   if(!fresh.length){ if(!confirm("Hepsi daha önce takvime eklendi. Yine de hepsini tekrar indireyim mi? (Takvimde aynı gün iki kez görünebilir.)")) return; dyDownload(all, "merkez-onemli-gunler.ics", "Takvim dosyası hazır. Takvim'de açıp eklemeyi onayla."); return; }
