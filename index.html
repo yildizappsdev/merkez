@@ -92,6 +92,7 @@ input:focus{outline:none;border-color:rgba(var(--acc),.5)}
 .stx em.srcl{color:#e3968b;font-style:normal}
 .duebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-4px 0 16px;padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,rgba(251,191,36,.12),rgba(251,191,36,.03));border:1px solid rgba(251,191,36,.25);font-size:14px}
 .duebar>b{margin-right:6px;color:#fcd34d}
+.duebar .pcb{border-radius:999px;padding:6px 14px;font-size:14px;min-height:36px;margin-left:auto}
 .due{background:rgba(0,0,0,.2);padding:5px 11px;border-radius:999px}.due.now{background:rgba(251,113,133,.2);color:#fecdd3}
 .debt .bar{height:6px}
 .sched{margin:4px 0 8px 12px;padding:8px 0 4px 12px;border-left:2px solid var(--line)}
@@ -8242,7 +8243,57 @@ function upcoming(days){ const td = today(), lim = addDays(td, days), out = [];
   db.cards.filter(c => c.type !== "banka" && c.due).forEach(c => { const d = nextDate(+c.due); if(d <= lim) out.push({ date:d, name:`${c.name} son ödeme günü`, amount:null, kind:"kart" }); });
   return out.sort((a,b) => a.date.localeCompare(b.date)); }
 function renderDue(){ const el = $("#finDue"); if(!el) return; const u = upcoming(7);
-  el.innerHTML = u.length ? `<div class="duebar"><b>⏰ Önümüzdeki 7 gün</b>${u.map(x => `<span class="due ${x.date === today() ? "now" : ""}">${x.date === today() ? "Bugün" : dShort(x.date)} · ${esc(x.name)}${x.amount ? ` <b>${tl(x.amount)}</b>` : ""}</span>`).join("")}</div>` : ""; }
+  el.innerHTML = `<div class="duebar"><b>${u.length ? "⏰ Önümüzdeki 7 gün" : "⏰ Önümüzdeki 7 günde ödeme yok"}</b>${u.map(x => `<span class="due ${x.date === today() ? "now" : ""}">${x.date === today() ? "Bugün" : dShort(x.date)} · ${esc(x.name)}${x.amount ? ` <b>${tl(x.amount)}</b>` : ""}</span>`).join("")}<button type="button" id="pcOpen" class="pcb">${pcLabel()}</button></div>`;
+  $("#pcOpen").onclick = openPayCal; }
+/* ---------- ödeme günleri → telefon takvimi ----------
+   db.payCal { on:{debt,card,stmt,subs}, amt, ev:{ anahtar:{ d, n, x? } } }: takvime verilenler. d taksitte tarih, her ay tekrarlayanda "M<gün>".
+   Tarih değişirse anahtar+tarih farklı UID alır (iPhone aynı UID'nin yeni halini yok sayabiliyor); eskisi "elle sil" listesine düşer. */
+const PC_G = { debt:["🏦 Taksitler", true], card:["💳 Kart son ödeme günleri", true], stmt:["📥 Ekstre günü", true], subs:["🔁 Abonelikler", false] };
+const pcOn = g => { const o = (db.payCal || {}).on || {}; return o[g] == null ? PC_G[g][1] : !!o[g]; };
+const pcEv = () => (db.payCal || {}).ev || {};
+function pcAll(){ const L = [], mon = (g, k, n, day, amt, skip) => L.push({ g, k, n, amt, d:"M" + day, day, at:nextDate(day), skip:skip || [] });
+  db.debts.forEach(dd => (dd.items || []).forEach((it, i) => { if(it.skip || itemPaid(it) || !/^\d{4}-\d{2}-\d{2}$/.test(it.date || "")) return;
+    L.push({ g:"debt", k:`t-${dd.id}-${it.id ?? i}`, n:`🏦 ${dd.name}${it.label ? " · " + it.label : ""}`, amt:+it.amount || 0, d:it.date, at:it.date }); }));
+  db.cards.forEach(c => { if(c.type !== "banka" && +c.due >= 1 && +c.due <= 31) mon("card", "k-" + c.id, `💳 ${c.name} son ödeme günü`, +c.due, 0); });
+  mon("stmt", "ekstre", "📥 Ekstre günü: ekstreleri MERKEZ'e yükle", +(db.finance.stmtDay || 7), 0);
+  db.subs.forEach(s => { if(s.active !== false && +s.day >= 1 && +s.day <= 31) mon("subs", "a-" + s.id, `🔁 ${s.name} aboneliği`, +s.day, +s.amount || 0, s.skip); });
+  return L.sort((a, b) => a.at.localeCompare(b.at)); }
+const pcNew = L => { const ev = pcEv(); return L.filter(x => pcOn(x.g) && !(ev[x.k] && !ev[x.k].x && ev[x.k].d === x.d)); };
+/* takvimde duran ama MERKEZ'de artık olmayan ya da tarihi değişmiş kayıtlar */
+function pcStale(L){ const now = new Map(L.map(x => [x.k, x.d])); return Object.entries(pcEv()).filter(([k, e]) => e && (e.d[0] === "M" || e.d > today()) && (e.x || now.get(k) !== e.d)); }
+function pcLabel(){ const L = pcAll(), n = pcNew(L).length; if(!Object.keys(pcEv()).length) return "📅 Takvime ekle"; return n ? `📅 Takvime ekle · ${n} yeni` : pcStale(L).length ? "📅 Takvimi düzelt" : "📅 Takvimde ✓"; }
+const pcWhen = d => d[0] === "M" ? `her ayın ${d.slice(1)}. günü` : `${dShort(d)} ${d.slice(0, 4)}`;
+function pcIcs(L, amt){ const st = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""), D = s => s.replace(/-/g, ""), O = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//MERKEZ//Odeme Gunleri//TR","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  L.forEach(x => { const t = x.n + (amt && x.amt ? " · " + tl(x.amt) : "");
+    /* 29-31: kısa aylarda ayın son günü */
+    const rule = !x.day ? [] : ["RRULE:FREQ=MONTHLY;" + (x.day <= 28 ? "BYMONTHDAY=" + x.day : `BYMONTHDAY=${[28,29,30,31].filter(n => n <= x.day).join(",")};BYSETPOS=-1`)];
+    const ex = (x.skip || []).map(ym => `${ym}-${pad2(Math.min(x.day, daysIn(ym)))}`).filter(d => d >= x.at).map(d => "EXDATE;VALUE=DATE:" + D(d));
+    O.push("BEGIN:VEVENT", `UID:merkez-odeme-${String(x.k).replace(/[^\w.-]/g, "")}-${x.d.replace(/\W/g, "")}@merkez`, `DTSTAMP:${st}`, `DTSTART;VALUE=DATE:${D(x.at)}`, `DTEND;VALUE=DATE:${D(addDays(x.at, 1))}`, ...rule, ...ex, `SUMMARY:${dyIcsEsc(t)}`, "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Yarın: " + t)}`,"TRIGGER:-PT15H","END:VALARM",
+      "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Bugün: " + t)}`,"TRIGGER:PT9H","END:VALARM","END:VEVENT"); });
+  O.push("END:VCALENDAR"); return O.map(icsFold).join("\r\n") + "\r\n"; }
+function openPayCal(){ renderPayCal(); $("#imp").classList.add("on"); $("#imp").dataset.win = "fin"; }
+function renderPayCal(msg){ const B = $("#impBox"), L = pcAll(), N = pcNew(L), S = pcStale(L), amt = !!(db.payCal || {}).amt, sel = L.filter(x => pcOn(x.g)), ios = calIos();
+  const sub = g => { const G = L.filter(x => x.g === g); if(!G.length) return "kayıt yok"; if(g === "debt") return `${G.length} taksit, sonuncusu ${pcWhen(G[G.length - 1].d)}`; if(g === "stmt") return pcWhen(G[0].d); return `${G.length} ${g === "card" ? "kart" : "abonelik"}, her ay`; };
+  const opt = (k, t, h, on) => `<label class="fwo"><input type="checkbox" data-pc="${k}"${on ? " checked" : ""}> <span><b>${t}</b><br><span class="muted">${h}</span></span></label>`;
+  B.innerHTML = `<div class="fwh"><h3 style="flex:1;margin:0">📅 Ödemeleri takvime ekle</h3><button type="button" class="fwx" id="pcX" title="Kapat (Esc)">✕</button></div>
+    <p class="muted" style="margin:0 0 12px">Takvimin bir gün önce ve o gün 09:00'da bildirim gönderir. MERKEZ kapalıyken de çalışır.</p>
+    ${Object.keys(PC_G).map(g => opt(g, PC_G[g][0], sub(g), pcOn(g))).join("")}
+    ${opt("amt", "Tutarları da yaz", "Bildirimde, kilit ekranında da görünür. Yalnız yeni eklenenlere yazılır.", amt)}
+    ${S.length ? `<div class="fwf"><b>Takvimden elle silmen gerekenler</b><div class="muted">Bunların tarihi değişti ya da MERKEZ'de artık yok. Takvimde eski halleri duruyor.</div>${S.map(([, e]) => `<div>${esc(e.n)} <span class="muted">${pcWhen(e.d)}</span></div>`).join("")}<button type="button" id="pcDel">Sildim</button></div>` : ""}
+    <p id="pcMsg" role="status" style="margin:12px 0 0">${msg ? esc(msg) : N.length && ios ? "Açılan menüden Takvim'i, sonra Tümünü Ekle'yi seç." : ""}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">${sel.length > N.length ? `<button type="button" id="pcRe">Hepsini yeniden ekle</button>` : ""}<button type="button" class="primary" id="pcGo"${N.length ? "" : " disabled"}>${N.length ? `Takvime ekle (${N.length})` : sel.length ? "Hepsi takvimde ✓" : "Eklenecek kayıt yok"}</button></div>`;
+  const P = () => db.payCal = db.payCal || {};
+  $("#pcX").onclick = closeFinWin;
+  B.querySelectorAll("[data-pc]").forEach(c => c.onchange = () => { const k = c.dataset.pc, p = P(); if(k === "amt") p.amt = c.checked; else (p.on = p.on || {})[k] = c.checked; save(); renderPayCal(); const f = B.querySelector(`[data-pc="${k}"]`); if(f) f.focus(); });
+  const go = async list => { let how; try { how = await calSend(pcIcs(list, amt), "merkez-odeme-gunleri.ics"); } catch(e){ console.warn(e); return renderPayCal("Takvim dosyası açılamadı. Yeniden dene."); }
+    if(!how) return renderPayCal("Vazgeçtin, takvime bir şey eklenmedi.");
+    const ev = P().ev = P().ev || {}; Object.keys(ev).forEach(k => { if(ev[k].d[0] !== "M" && ev[k].d < today()) delete ev[k]; });
+    list.forEach(x => { const o = ev[x.k]; if(o && !o.x && o.d !== x.d) ev[`${x.k}@${o.d}`] = { ...o, x:1 }; ev[x.k] = { d:x.d, n:x.n }; });
+    save(); renderPayCal(how === "share" ? "Tamam. Takvimde görünmüyorsa “Hepsini yeniden ekle”ye bas." : "Takvim dosyası indi. Açıp eklemeyi onayla, iCloud takvimine eklersen iPhone'una da geçer."); };
+  $("#pcGo").onclick = () => N.length && go(N);
+  if($("#pcRe")) $("#pcRe").onclick = () => { if(confirm("Seçili kayıtların hepsi yeniden eklensin mi? Takvimde duranlar iki kez görünebilir.")) go(sel); };
+  if($("#pcDel")) $("#pcDel").onclick = () => { S.forEach(([k]) => delete P().ev[k]); save(); renderPayCal(); }; }
 let debtOpen = null, debtEdit = null, itemEdit = null;
 function debtsTab(){
   const all = db.debts.map(d => [d, debtStats(d)]), remAll = all.reduce((t,[,s]) => t + s.rem, 0);
@@ -8417,14 +8468,23 @@ function dyIcs(list){ const st = new Date().toISOString().replace(/[-:]/g, "").r
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Yarın: " + title)}`,"TRIGGER:-PT15H","END:VALARM",
       "BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:${dyIcsEsc("Bugün: " + title)}`,"TRIGGER:PT9H","END:VALARM", "END:VEVENT"); });
   L.push("END:VCALENDAR"); return L.join("\r\n") + "\r\n"; }
-function dyDownload(list, name){ const blob = new Blob([dyIcs(list)], { type:"text/calendar;charset=utf-8" }), u = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-  list.forEach(x => { x.cal = today(); x.calSig = dySig(x); }); save(); renderDays(); }
+/* Takvim dosyasını ver. iPhone'da ana ekrandan açılan uygulamada indirme önizlemede takılıyor, o yüzden paylaşım menüsü açılır.
+   Döner: "share", "file" ya da (menü kapatıldıysa) null. */
+const calIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+/* takvim biçimi: satır en çok 75 bayt, devamı boşlukla başlar */
+function icsFold(l){ const en = new TextEncoder(); let o = "", n = 0; for(const c of l){ const b = en.encode(c).length; if(n + b > 73){ o += "\r\n "; n = 1; } o += c; n += b; } return o; }
+async function calSend(ics, name){
+  if(calIos() && navigator.share && navigator.canShare) for(const type of ["text/calendar", "text/plain"]){ const f = new File([ics], name, { type }); if(!navigator.canShare({ files:[f] })) continue;
+    try { await navigator.share({ files:[f] }); return "share"; } catch(e){ if(e && e.name === "AbortError") return null; console.warn(e); break; } }
+  const u = URL.createObjectURL(new Blob([ics], { type:"text/calendar;charset=utf-8" })), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return "file"; }
+async function dyDownload(list, name, ok){ let how; try { how = await calSend(dyIcs(list), name); } catch(e){ console.warn(e); dyMsg("Takvim dosyası açılamadı. Yeniden dene."); return; }
+  if(!how){ dyMsg("Vazgeçtin, takvime bir şey eklenmedi."); return; }
+  list.forEach(x => { x.cal = today(); x.calSig = dySig(x); }); save(); renderDays(); dyMsg(ok); }
 function dyCalAll(){ const all = db.days || []; if(!all.length){ dyMsg("Önce bir tarih ekle."); return; }
   const fresh = all.filter(x => x.calSig !== dySig(x));
-  if(!fresh.length){ if(!confirm("Hepsi daha önce takvime eklendi. Yine de hepsini tekrar indireyim mi? (Takvimde aynı gün iki kez görünebilir.)")) return; dyDownload(all, "merkez-onemli-gunler.ics"); dyMsg("Takvim dosyası indi. Açınca takvimine eklenir."); return; }
-  dyDownload(fresh, "merkez-onemli-gunler.ics");
-  dyMsg(`${fresh.length} tarih takvim dosyasına kondu${fresh.length < all.length ? ` (${all.length - fresh.length} tanesi zaten takvimdeydi, tekrar koymadım)` : ""}. Dosyayı açınca takvimine eklenir; her yıl tekrar eder, bir gün önce ve o gün 09:00'da hatırlatır.`); }
+  if(!fresh.length){ if(!confirm("Hepsi daha önce takvime eklendi. Yine de hepsini tekrar indireyim mi? (Takvimde aynı gün iki kez görünebilir.)")) return; dyDownload(all, "merkez-onemli-gunler.ics", "Takvim dosyası hazır. Takvim'de açıp eklemeyi onayla."); return; }
+  dyDownload(fresh, "merkez-onemli-gunler.ics", `${fresh.length} tarih takvim dosyasına kondu${fresh.length < all.length ? ` (${all.length - fresh.length} tanesi zaten takvimdeydi, tekrar koymadım)` : ""}. Takvim'de açıp eklemeyi onayla; her yıl tekrar eder, bir gün önce ve o gün 09:00'da hatırlatır.`); }
 function dyMsg(t){ const el = $("#dyNote"); if(el){ el.textContent = t; el.classList.add("on"); } }
 function dyFormHtml(x){ const v = x || { kind:"dogum" }, [mo, d] = v.md ? v.md.split("-").map(Number) : [0, 0];
   return `<form id="dyF" class="mini dyf" autocomplete="off">
@@ -8459,7 +8519,7 @@ function renderDays(){ const el = $("#dyList"); if(!el) return; const S = dySort
   el.querySelectorAll("[data-dyed]").forEach(b => b.onclick = () => dyOpenForm(byId(b.dataset.dyed)));
   el.querySelectorAll("[data-dycal]").forEach(b => b.onclick = () => { const x = byId(b.dataset.dycal); if(!x) return;
     if(x.calSig === dySig(x) && !confirm(`${x.name} daha önce takvime eklendi. Yine de indireyim mi? (İki kez görünebilir.)`)) return;
-    dyDownload([x], "merkez-" + normT(x.name).replace(/\s+/g, "-").slice(0, 30) + ".ics"); dyMsg(`${x.name} takvim dosyası indi. Açınca takvimine eklenir.`); });
+    dyDownload([x], "merkez-" + normT(x.name).replace(/\s+/g, "-").slice(0, 30) + ".ics", `${x.name} için takvim dosyası hazır. Takvim'de açıp eklemeyi onayla.`); });
   el.querySelectorAll("[data-dydel]").forEach(b => b.onclick = () => { const x = byId(b.dataset.dydel); if(!x || !confirm(`${x.name} silinsin mi?`)) return;
     db.days = db.days.filter(y => y !== x); save(); renderDays(); renderToday(); }); }
 /* sohbet kutusu tek satır: çok satırlı yapıştırmada satırlar yapışmasın, " ; " ile ayrılsın */
